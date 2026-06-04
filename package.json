@@ -1,0 +1,17 @@
+{
+  "name": "buyandsell-root",
+  "version": "1.0.0",
+  "description": "Root configuration for BuyANDSell marketplace",
+  "main": "server/server.js",
+  "scripts": {
+    "install-client": "npm install --prefix client --legacy-peer-deps",
+    "install-server": "npm install --prefix server --legacy-peer-deps",
+    "build-client": "npm run build --prefix client",
+    "postinstall": "npm run install-server && npm run install-client",
+    "build": "npm run build --prefix client",
+    "start": "node server/server.js",
+    "server": "npm run dev --prefix server",
+    "client": "npm run dev --prefix client",
+    "dev": "npx concurrently \"npm run server\" \"npm run client\""
+  }
+}
