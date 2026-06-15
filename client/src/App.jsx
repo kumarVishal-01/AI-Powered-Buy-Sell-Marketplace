@@ -10,6 +10,11 @@ import ProductDetails from './pages/ProductDetails';
 import CreateProduct from './pages/CreateProduct';
 import Dashboard from './pages/Dashboard';
 import ChatPage from './pages/ChatPage';
+import MockPayment from './pages/MockPayment';
+import OrderConfirmed from './pages/OrderConfirmed';
+import Orders from './pages/Orders';
+import AIAssistant from './pages/AIAssistant';
+import SearchResults from './pages/SearchResults';
 import { AuthProvider } from './context/AuthContext';
 import { ChatProvider } from './context/ChatContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -23,18 +28,24 @@ function App() {
             <Navbar />
             <main className="flex-grow">
               <Routes>
+                {/* Public Routes */}
                 <Route path="/" element={<Home />} />
                 <Route path="/shop" element={<Shop />} />
                 <Route path="/product/:id" element={<ProductDetails />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
-                
+                <Route path="/search" element={<SearchResults />} />
+                <Route path="/ai-assistant" element={<AIAssistant />} />
+
                 {/* Protected Routes */}
                 <Route element={<ProtectedRoute />}>
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/create-product" element={<CreateProduct />} />
                   <Route path="/chat" element={<ChatPage />} />
                   <Route path="/chat/:chatId" element={<ChatPage />} />
+                  <Route path="/mock-payment/:orderId" element={<MockPayment />} />
+                  <Route path="/order-confirmed/:orderId" element={<OrderConfirmed />} />
+                  <Route path="/orders" element={<Orders />} />
                 </Route>
               </Routes>
             </main>

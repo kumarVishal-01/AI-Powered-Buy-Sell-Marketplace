@@ -1,21 +1,27 @@
 const Product = require('../models/Product');
+const aiService = require('../services/aiService');
 
 // @desc    Get all products
 // @route   GET /api/products
 // @access  Public
 exports.getProducts = async (req, res) => {
     try {
-        const { search, category, minPrice, maxPrice, sort, page = 1, limit = 10 } = req.query;
+        const {
+            search, category, minPrice, maxPrice,
+            sort, page = 1, limit = 10, brand, condition
+        } = req.query;
 
         const query = { isSold: false };
 
         if (search) {
-            query.title = { $regex: search, $options: 'i' };
+            query.$or = [
+                { title: { $regex: search, $options: 'i' } },
+                { description: { $regex: search, $options: 'i' } }
+            ];
         }
-
-        if (category) {
-            query.category = category;
-        }
+        if (category) query.category = category;
+        if (brand) query.brand = { $regex: brand, $options: 'i' };
+        if (condition) query.condition = condition;
 
         if (minPrice || maxPrice) {
             query.price = {};
@@ -57,7 +63,8 @@ exports.getProducts = async (req, res) => {
 // @access  Public
 exports.getProduct = async (req, res) => {
     try {
-        const product = await Product.findById(req.params.id).populate('seller', 'name avatar email contactNumber');
+        const product = await Product.findById(req.params.id)
+            .populate('seller', 'name avatar email contactNumber');
 
         if (!product) {
             return res.status(404).json({ success: false, message: 'Product not found' });
@@ -71,25 +78,43 @@ exports.getProduct = async (req, res) => {
 
 // @desc    Create new product
 // @route   POST /api/products
-// @access  Private (Seller/Admin)
+// @access  Private
 exports.createProduct = async (req, res) => {
     try {
         req.body.seller = req.user.id;
-        
+
         if (req.files) {
             req.body.images = req.files.map(file => {
-                // If it is a Cloudinary upload, file.path is already the absolute URL
                 if (file.path.startsWith('http://') || file.path.startsWith('https://')) {
                     return file.path;
                 }
                 const baseUrl = `${req.protocol}://${req.get('host')}`;
-                // Convert Windows backslashes to forward slashes for URLs
                 const relativePath = file.path.replace(/\\/g, '/');
                 return `${baseUrl}/${relativePath}`;
             });
         }
 
+        // Create product first
         const product = await Product.create(req.body);
+
+        // Run AI fraud detection asynchronously (don't block the response)
+        (async () => {
+            try {
+                const fraudResult = await aiService.detectFraud(
+                    product.title,
+                    product.description,
+                    product.price,
+                    product.category
+                );
+                await Product.findByIdAndUpdate(product._id, {
+                    fraudScore: fraudResult.score,
+                    fraudLevel: fraudResult.level,
+                    fraudReasons: fraudResult.reasons
+                });
+            } catch (fraudErr) {
+                console.error('Fraud detection failed silently:', fraudErr.message);
+            }
+        })();
 
         res.status(201).json({ success: true, data: product });
     } catch (err) {
@@ -99,7 +124,7 @@ exports.createProduct = async (req, res) => {
 
 // @desc    Update product
 // @route   PUT /api/products/:id
-// @access  Private (Seller/Admin)
+// @access  Private
 exports.updateProduct = async (req, res) => {
     try {
         let product = await Product.findById(req.params.id);
@@ -108,7 +133,6 @@ exports.updateProduct = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Product not found' });
         }
 
-        // Make sure user is product owner
         if (product.seller.toString() !== req.user.id && req.user.role !== 'admin') {
             return res.status(401).json({ success: false, message: 'Not authorized to update this product' });
         }
@@ -126,7 +150,7 @@ exports.updateProduct = async (req, res) => {
 
 // @desc    Delete product
 // @route   DELETE /api/products/:id
-// @access  Private (Seller/Admin)
+// @access  Private
 exports.deleteProduct = async (req, res) => {
     try {
         const product = await Product.findById(req.params.id);
@@ -135,7 +159,6 @@ exports.deleteProduct = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Product not found' });
         }
 
-        // Make sure user is product owner
         if (product.seller.toString() !== req.user.id && req.user.role !== 'admin') {
             return res.status(401).json({ success: false, message: 'Not authorized to delete this product' });
         }
@@ -153,7 +176,7 @@ exports.deleteProduct = async (req, res) => {
 // @access  Private
 exports.getMyProducts = async (req, res) => {
     try {
-        const products = await Product.find({ seller: req.user.id });
+        const products = await Product.find({ seller: req.user.id }).sort('-createdAt');
 
         res.status(200).json({
             success: true,

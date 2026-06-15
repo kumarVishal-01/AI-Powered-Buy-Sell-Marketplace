@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
-import { MapPin, Calendar, Tag, Shield, MessageCircle, CreditCard, ChevronLeft, ChevronRight, Phone } from 'lucide-react';
+import { MapPin, Calendar, Tag, Shield, MessageCircle, CreditCard, ChevronLeft, ChevronRight, Phone, Sparkles, AlertTriangle } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -11,10 +11,11 @@ const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  
+
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [currentImage, setCurrentImage] = useState(0);
+  const [buyLoading, setBuyLoading] = useState(false);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -36,7 +37,6 @@ const ProductDetails = () => {
       toast.error('Please login to contact the seller');
       return navigate('/login');
     }
-    
     try {
       if (user.id === product.seller._id || user._id === product.seller._id) {
         return toast.error('This is your own product');
@@ -44,7 +44,6 @@ const ProductDetails = () => {
       const res = await axios.post(`${API_URL}/chat`, { receiverId: product.seller._id });
       navigate(`/chat/${res.data.data._id}`);
     } catch (err) {
-      console.error('Chat error:', err);
       toast.error(err.response?.data?.message || 'Error starting chat');
     }
   };
@@ -54,46 +53,21 @@ const ProductDetails = () => {
       toast.error('Please login to make a purchase');
       return navigate('/login');
     }
-
+    setBuyLoading(true);
     try {
-      const res = await axios.post(`${API_URL}/payment/create-order`, { productId: product._id });
-      const { order } = res.data;
-
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: order.amount,
-        currency: order.currency,
-        name: "MarketPlace",
-        description: `Purchase of ${product.title}`,
-        order_id: order.id,
-        handler: async (response) => {
-          try {
-            await axios.post(`${API_URL}/payment/verify`, response);
-            toast.success('Payment Successful!');
-            navigate('/dashboard');
-          } catch (err) {
-            toast.error('Payment verification failed');
-          }
-        },
-        prefill: {
-          name: user.name,
-          email: user.email,
-        },
-        theme: {
-          color: "#0ea5e9",
-        },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.open();
+      const res = await axios.post(`${API_URL}/orders/create`, { productId: product._id });
+      toast.success('Order created! Proceeding to payment...');
+      navigate(`/mock-payment/${res.data.data.orderId}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Error initializing payment');
+      toast.error(err.response?.data?.message || 'Error creating order');
+    } finally {
+      setBuyLoading(false);
     }
   };
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-screen">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600"></div>
     </div>
   );
 
@@ -102,21 +76,21 @@ const ProductDetails = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
         {/* Image Gallery */}
         <div className="space-y-4">
-          <div className="relative aspect-square rounded-3xl overflow-hidden glass border-slate-100">
-            <img 
-              src={product.images[currentImage]} 
-              alt={product.title} 
+          <div className="relative aspect-square rounded-3xl overflow-hidden bg-slate-100 border border-slate-100">
+            <img
+              src={product.images[currentImage]}
+              alt={product.title}
               className="w-full h-full object-cover"
             />
             {product.images.length > 1 && (
               <>
-                <button 
+                <button
                   onClick={() => setCurrentImage((prev) => (prev === 0 ? product.images.length - 1 : prev - 1))}
                   className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white/80 rounded-full hover:bg-white transition-all shadow-lg"
                 >
                   <ChevronLeft className="w-6 h-6 text-slate-800" />
                 </button>
-                <button 
+                <button
                   onClick={() => setCurrentImage((prev) => (prev === product.images.length - 1 ? 0 : prev + 1))}
                   className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white/80 rounded-full hover:bg-white transition-all shadow-lg"
                 >
@@ -124,13 +98,22 @@ const ProductDetails = () => {
                 </button>
               </>
             )}
+
+            {/* AI Badge overlay */}
+            {product.aiGenerated && (
+              <div className="absolute top-3 left-3 flex items-center gap-1 bg-violet-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
+                <Sparkles className="w-3 h-3" />
+                AI Generated
+              </div>
+            )}
           </div>
+
           <div className="flex gap-4 overflow-x-auto pb-2">
             {product.images.map((img, i) => (
-              <button 
-                key={i} 
+              <button
+                key={i}
                 onClick={() => setCurrentImage(i)}
-                className={`w-20 h-20 rounded-xl overflow-hidden border-2 transition-all flex-shrink-0 ${currentImage === i ? 'border-primary-600' : 'border-transparent'}`}
+                className={`w-20 h-20 rounded-xl overflow-hidden border-2 transition-all flex-shrink-0 ${currentImage === i ? 'border-violet-600' : 'border-transparent'}`}
               >
                 <img src={img} alt="" className="w-full h-full object-cover" />
               </button>
@@ -139,45 +122,75 @@ const ProductDetails = () => {
         </div>
 
         {/* Product Info */}
-        <div className="space-y-8">
+        <div className="space-y-6">
           <div className="space-y-4">
-            <div className="flex items-center space-x-2">
-              <span className="px-3 py-1 bg-primary-100 text-primary-600 rounded-full text-xs font-bold uppercase tracking-wider">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-3 py-1 bg-violet-100 text-violet-600 rounded-full text-xs font-bold uppercase tracking-wider">
                 {product.category}
               </span>
               <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-bold uppercase tracking-wider">
                 {product.condition}
               </span>
+              {product.aiGenerated && (
+                <span className="px-3 py-1 bg-violet-50 text-violet-600 border border-violet-200 rounded-full text-xs font-bold flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> AI Listed
+                </span>
+              )}
+              {product.fraudLevel === 'High' && (
+                <span className="px-3 py-1 bg-red-50 text-red-600 border border-red-200 rounded-full text-xs font-bold flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" /> Flagged
+                </span>
+              )}
             </div>
+
             <h1 className="text-4xl font-extrabold text-slate-900 leading-tight">
               {product.title}
             </h1>
-            <div className="text-3xl font-black text-primary-600">
+            <div className="text-3xl font-black text-violet-600">
               ₹{product.price.toLocaleString()}
             </div>
+
+            {/* Suggested Price */}
+            {product.suggestedPriceMin && (
+              <div className="text-sm text-slate-500 bg-violet-50 border border-violet-100 rounded-xl px-4 py-2">
+                💡 AI suggests ₹{product.suggestedPriceMin?.toLocaleString()} – ₹{product.suggestedPriceMax?.toLocaleString()}
+              </div>
+            )}
           </div>
 
-          <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 grid grid-cols-2 gap-6">
+          {/* Tags */}
+          {product.aiTags?.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {product.aiTags.map((tag, i) => (
+                <span key={i} className="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded-full">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100 grid grid-cols-2 gap-4">
             <div className="flex items-center space-x-3 text-slate-600">
-              <MapPin className="w-5 h-5 text-primary-500" />
+              <MapPin className="w-5 h-5 text-violet-500" />
               <span className="text-sm font-medium">{product.location}</span>
             </div>
             <div className="flex items-center space-x-3 text-slate-600">
-              <Calendar className="w-5 h-5 text-primary-500" />
+              <Calendar className="w-5 h-5 text-violet-500" />
               <span className="text-sm font-medium">Listed {new Date(product.createdAt).toLocaleDateString()}</span>
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             <h3 className="text-lg font-bold text-slate-900">Description</h3>
             <p className="text-slate-600 leading-relaxed whitespace-pre-line">
               {product.description}
             </p>
           </div>
 
-          <div className="p-6 border-2 border-primary-50 rounded-2xl flex items-center justify-between">
+          {/* Seller Card */}
+          <div className="p-5 border-2 border-slate-100 rounded-2xl flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-primary-100">
+              <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-violet-100">
                 <img src={product.seller.avatar} alt={product.seller.name} className="w-full h-full object-cover" />
               </div>
               <div>
@@ -193,26 +206,33 @@ const ProductDetails = () => {
             </div>
             <div className="flex items-center text-green-600 text-xs font-bold bg-green-50 px-2 py-1 rounded">
               <Shield className="w-3 h-3 mr-1" />
-              <span>Verified Seller</span>
+              Verified
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row flex-wrap gap-4 pt-4">
-            <button 
+          {/* Actions */}
+          <div className="flex flex-col sm:flex-row gap-4">
+            <button
               onClick={handleContactSeller}
-              className="flex-1 px-8 py-4 bg-white border-2 border-primary-600 text-primary-600 font-bold rounded-xl hover:bg-primary-50 transition-all flex items-center justify-center space-x-2"
+              className="flex-1 px-8 py-4 bg-white border-2 border-violet-600 text-violet-600 font-bold rounded-xl hover:bg-violet-50 transition-all flex items-center justify-center space-x-2"
             >
               <MessageCircle className="w-5 h-5" />
               <span>Message</span>
             </button>
 
-            <button 
+            <button
               onClick={handleBuyNow}
-              disabled={product.isSold}
-              className="flex-1 px-8 py-4 bg-primary-600 text-white font-bold rounded-xl hover:bg-primary-700 transition-all flex items-center justify-center space-x-2 shadow-xl shadow-primary-200 disabled:opacity-50 disabled:bg-slate-400"
+              disabled={product.isSold || buyLoading}
+              className="flex-1 px-8 py-4 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold rounded-xl hover:from-violet-700 hover:to-purple-700 transition-all flex items-center justify-center space-x-2 shadow-xl shadow-violet-200 disabled:opacity-50 disabled:bg-slate-400 disabled:shadow-none"
             >
-              <CreditCard className="w-5 h-5" />
-              <span>{product.isSold ? 'Already Sold' : 'Buy Now'}</span>
+              {buyLoading ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  <CreditCard className="w-5 h-5" />
+                  <span>{product.isSold ? 'Already Sold' : 'Buy Now'}</span>
+                </>
+              )}
             </button>
           </div>
         </div>

@@ -1,51 +1,73 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ShoppingBag, MessageSquare, User, LogOut, PlusCircle, Search } from 'lucide-react';
+import { ShoppingBag, MessageSquare, LogOut, PlusCircle, Bot, Package, Shield, Sparkles } from 'lucide-react';
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (!search.trim()) return;
+    navigate(`/search?q=${encodeURIComponent(search.trim())}`);
+    setSearch('');
+  };
+
   return (
     <nav className="glass sticky top-0 z-50 px-4 py-3 border-b">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <Link to="/" className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-blue-600 bg-clip-text text-transparent">
-          MarketPlace
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        {/* Logo */}
+        <Link to="/" className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent flex-shrink-0">
+          MarketAI
         </Link>
 
-        <div className="hidden md:flex items-center space-x-6 flex-grow max-w-md mx-8">
+        {/* AI Search Bar */}
+        <form onSubmit={handleSearch} className="hidden md:flex items-center flex-grow max-w-lg mx-4">
           <div className="relative w-full">
+            <Sparkles className="absolute left-3 top-2.5 text-violet-400 w-5 h-5" />
             <input
               type="text"
-              placeholder="Search products..."
-              className="w-full pl-10 pr-4 py-2 rounded-full bg-slate-100 border-none focus:ring-2 focus:ring-primary-500 transition-all"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="AI Search: 'Samsung phone under ₹20k'..."
+              className="w-full pl-10 pr-4 py-2 rounded-full bg-slate-100 border-2 border-transparent focus:border-violet-300 focus:ring-0 transition-all text-sm outline-none"
             />
-            <Search className="absolute left-3 top-2.5 text-slate-400 w-5 h-5" />
           </div>
-        </div>
+        </form>
 
-        <div className="flex items-center space-x-4">
+        {/* Nav Links */}
+        <div className="flex items-center gap-1">
           <Link to="/shop" className="p-2 hover:bg-slate-100 rounded-full transition-colors" title="Shop">
-            <ShoppingBag className="w-6 h-6 text-slate-600" />
+            <ShoppingBag className="w-5 h-5 text-slate-600" />
           </Link>
-          
+
+          <Link to="/ai-assistant" className="p-2 hover:bg-violet-50 rounded-full transition-colors" title="AI Assistant">
+            <Bot className="w-5 h-5 text-violet-600" />
+          </Link>
+
           {user ? (
             <>
               <Link to="/chat" className="p-2 hover:bg-slate-100 rounded-full transition-colors" title="Messages">
-                <MessageSquare className="w-6 h-6 text-slate-600" />
-              </Link>
-              
-              <Link to="/create-product" className="p-2 hover:bg-slate-100 rounded-full transition-colors" title="Sell Product">
-                <PlusCircle className="w-6 h-6 text-slate-600" />
+                <MessageSquare className="w-5 h-5 text-slate-600" />
               </Link>
 
-              <Link to="/dashboard" className="p-2 hover:bg-slate-100 rounded-full transition-colors" title="Profile">
-                <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-primary-500">
+              <Link to="/orders" className="p-2 hover:bg-slate-100 rounded-full transition-colors" title="My Orders">
+                <Package className="w-5 h-5 text-slate-600" />
+              </Link>
+
+              <Link to="/create-product" className="p-2 hover:bg-slate-100 rounded-full transition-colors" title="Sell Product">
+                <PlusCircle className="w-5 h-5 text-slate-600" />
+              </Link>
+
+              <Link to="/dashboard" className="p-1 hover:bg-slate-100 rounded-full transition-colors" title="Profile">
+                <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-violet-400">
                   <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
                 </div>
               </Link>
@@ -55,15 +77,15 @@ const Navbar = () => {
                 className="p-2 hover:bg-red-50 rounded-full transition-colors text-red-500"
                 title="Logout"
               >
-                <LogOut className="w-6 h-6" />
+                <LogOut className="w-5 h-5" />
               </button>
             </>
           ) : (
-            <div className="flex items-center space-x-2">
-              <Link to="/login" className="px-4 py-2 text-primary-600 font-medium hover:bg-primary-50 rounded-lg transition-colors">
+            <div className="flex items-center gap-2 ml-2">
+              <Link to="/login" className="px-4 py-2 text-violet-600 font-medium hover:bg-violet-50 rounded-lg transition-colors text-sm">
                 Login
               </Link>
-              <Link to="/register" className="px-4 py-2 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 transition-colors">
+              <Link to="/register" className="px-4 py-2 bg-violet-600 text-white font-medium rounded-lg hover:bg-violet-700 transition-colors text-sm">
                 Register
               </Link>
             </div>

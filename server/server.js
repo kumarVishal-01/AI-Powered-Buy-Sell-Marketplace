@@ -42,12 +42,13 @@ if (process.env.NODE_ENV === 'development') {
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/chat', require('./routes/chat'));
-app.use('/api/payment', require('./routes/payment'));
+app.use('/api/orders', require('./routes/orders'));
+app.use('/api/ai', require('./routes/ai'));
 
 // Serve Frontend in Production
 if (process.env.NODE_ENV === 'production') {
     app.use(express.static(path.join(__dirname, '../client/dist')));
-    
+
     app.get('*any', (req, res, next) => {
         if (req.path.startsWith('/api')) return next();
         res.sendFile(path.resolve(__dirname, '../client/dist/index.html'));
