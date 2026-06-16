@@ -17,22 +17,43 @@ const app = express();
 
 // Serve static files
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+const allowedOrigins = [
+    process.env.CLIENT_URL,
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173"
+].filter(Boolean);
+
+const corsOptions = {
+    origin: (origin, callback) => {
+        // Allow requests with no origin (like mobile apps, curl, postman)
+        if (!origin) return callback(null, true);
+        
+        const isAllowed = allowedOrigins.some(allowed => {
+            return allowed.trim().replace(/\/$/, '') === origin.trim().replace(/\/$/, '');
+        });
+
+        const isVercel = origin.endsWith('.vercel.app');
+
+        if (isAllowed || isVercel) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
+    credentials: true
+};
+
 const server = http.createServer(app);
 const io = new Server(server, {
-    cors: {
-        origin: process.env.CLIENT_URL || "http://localhost:5173",
-        credentials: true
-    }
+    cors: corsOptions
 });
 
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use(cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true
-}));
+app.use(cors(corsOptions));
 app.use(helmet({ contentSecurityPolicy: false }));
 if (process.env.NODE_ENV === 'development') {
     app.use(morgan('dev'));
