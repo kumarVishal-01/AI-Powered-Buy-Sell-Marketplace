@@ -1,68 +1,228 @@
-# Modern Full-Stack Marketplace Application
+# AI-Powered Buy & Sell Marketplace
 
-A production-ready, scalable, and responsive e-commerce platform built with React, Node.js, and MongoDB.
+A modern full-stack marketplace platform that enables users to buy and sell products seamlessly. The application features secure authentication, real-time messaging, AI-powered product assistance, image uploads, and a responsive user experience.
+
+---
 
 ## 🚀 Features
 
-- **Authentication System**: JWT-based login/register with HTTP-only cookies and role-based access (Buyer/Seller/Admin).
-- **Product Management**: CRUD operations for products with multiple image uploads (Cloudinary).
-- **Real-Time Chat**: One-to-one messaging with Socket.io, including online status and message history.
-- **Payment Gateway**: Razorpay integration for secure transactions.
-- **Responsive UI**: Modern glassmorphism design with Tailwind CSS, Lucide icons, and Framer Motion.
-- **Advanced Filtering**: Search, category filters, and price range sorting.
+### 🔐 Authentication & Authorization
+
+* JWT-based authentication using HTTP-only cookies
+* User registration and login
+* Role-based access control (Buyer / Seller / Admin)
+* Protected routes and secure session management
+
+### 🛍️ Product Marketplace
+
+* Create, update, and delete product listings
+* Upload multiple product images via Cloudinary
+* Product categories and detailed descriptions
+* Seller-specific product management
+
+### 🤖 AI-Powered Product Assistant
+
+* Google Gemini-powered AI assistant
+* Product recommendations and insights
+* AI-generated product descriptions
+* Intelligent user assistance within the marketplace
+
+### 💬 Real-Time Chat
+
+* One-to-one messaging between buyers and sellers
+* Socket.io-powered real-time communication
+* Online/offline status tracking
+* Persistent chat history
+
+### 🔎 Search & Filtering
+
+* Product search functionality
+* Category-based filtering
+* Price-based sorting
+* Responsive product browsing experience
+
+### 🎨 Modern User Interface
+
+* Responsive design for desktop and mobile
+* Tailwind CSS styling
+* Framer Motion animations
+* Modern marketplace experience
+
+---
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: React.js (Vite), Tailwind CSS, Axios, React Router, Lucide Icons.
-- **Backend**: Node.js, Express.js, MongoDB (Mongoose).
-- **Real-Time**: Socket.io.
-- **Cloud Storage**: Cloudinary (for product images).
-- **Payments**: Razorpay.
-- **Security**: Helmet, Express Rate Limit, Bcrypt, JWT.
+### Frontend
+
+* React.js
+* Vite
+* Tailwind CSS
+* React Router
+* Axios
+* Framer Motion
+* Lucide React
+
+### Backend
+
+* Node.js
+* Express.js
+* MongoDB
+* Mongoose
+
+### Real-Time Communication
+
+* Socket.io
+
+### AI Integration
+
+* Google Gemini API
+
+### Cloud Services
+
+* Cloudinary (Image Storage)
+
+### Security
+
+* JWT Authentication
+* Bcrypt Password Hashing
+* Helmet
+* Express Rate Limiting
+* Input Validation
+
+---
 
 ## 📂 Project Structure
 
 ```bash
-/client          # React Frontend
-  /src
-    /components  # Reusable UI components
-    /pages       # Page layouts
-    /context     # Auth and Chat state
-    /services    # API service layers
-/server          # Node.js Backend
-  /models        # MongoDB Schemas
-  /controllers   # Business logic
-  /routes        # API endpoints
-  /socket        # Socket.io handlers
-  /middleware    # Auth and Upload middleware
+client/
+├── src/
+│   ├── components/
+│   ├── pages/
+│   ├── context/
+│   ├── services/
+│   └── assets/
+
+server/
+├── controllers/
+├── models/
+├── routes/
+├── middleware/
+├── services/
+├── socket/
+└── config/
 ```
 
-## ⚙️ Setup Instructions
+## ⚙️ Installation & Setup
 
-### Backend Setup
-1. `cd server`
-2. `npm install`
-3. Create a `.env` file from `.env.example` and fill in your credentials:
-   - `MONGO_URI`
-   - `JWT_SECRET`
-   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
-   - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`
-4. `npm run dev`
+### 1. Clone Repository
 
-### Frontend Setup
-1. `cd client`
-2. `npm install`
-3. Create a `.env` file from `.env.example`:
-   - `VITE_API_URL=http://localhost:5000/api`
-   - `VITE_SOCKET_URL=http://localhost:5000`
-   - `VITE_RAZORPAY_KEY_ID=your_razorpay_key_id`
-4. `npm run dev`
+```bash
+git clone <your-repository-url>
+cd Buy-and-Sell-App
+```
+
+### 2. Backend Setup
+
+```bash
+cd server
+npm install
+```
+
+Create `.env` file:
+
+```env
+PORT=5000
+MONGO_URI=your_mongodb_uri
+
+JWT_SECRET=your_jwt_secret
+
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+
+GEMINI_API_KEY=your_gemini_api_key
+
+CLIENT_URL=http://localhost:5173
+```
+
+Start backend:
+
+```bash
+npm run dev
+```
+
+### 3. Frontend Setup
+
+```bash
+cd client
+npm install
+```
+
+Create `.env` file:
+
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_SOCKET_URL=http://localhost:5000
+```
+
+Start frontend:
+
+```bash
+npm run dev
+```
+
+---
+
+## 🌐 Deployment
+
+### Frontend
+
+* Vercel
+
+### Backend
+
+* Render
+
+### Database
+
+* MongoDB Atlas
+
+### Image Storage
+
+* Cloudinary
+
+---
 
 ## 🛡️ Security Features
-- JWT tokens stored in HTTP-only cookies to prevent XSS.
-- Rate limiting to prevent brute-force attacks.
-- Input validation on all critical routes.
-- Helmet middleware for secure headers.
 
-## 📝 License
+* JWT authentication with HTTP-only cookies
+* Password hashing using Bcrypt
+* Helmet security headers
+* API rate limiting
+* Input validation and sanitization
+* Protected API routes
+
+---
+
+## 📈 Future Enhancements
+
+* Wishlist functionality
+* Product reviews and ratings
+* Advanced recommendation system
+* Admin analytics dashboard
+* Notification system
+* AI-powered product price suggestions
+
+---
+
+## 📄 License
+
 This project is licensed under the MIT License.
+
+---
+
+## 👨‍💻 Author
+
+Vishal Kumar
+
+Full-Stack Developer | MERN Stack | AI Integration
