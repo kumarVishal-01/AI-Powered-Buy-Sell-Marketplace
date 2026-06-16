@@ -65,6 +65,30 @@ const ProductDetails = () => {
     }
   };
 
+  const parseTags = (tags) => {
+    if (!tags) return [];
+    if (Array.isArray(tags)) {
+      if (tags.length === 1 && typeof tags[0] === 'string' && tags[0].startsWith('[')) {
+        try {
+          return JSON.parse(tags[0]);
+        } catch {
+          return tags;
+        }
+      }
+      return tags;
+    }
+    if (typeof tags === 'string') {
+      try {
+        return JSON.parse(tags);
+      } catch {
+        return [tags];
+      }
+    }
+    return [];
+  };
+
+  const parsedTags = parseTags(product?.aiTags);
+
   if (loading) return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600"></div>
@@ -159,9 +183,9 @@ const ProductDetails = () => {
           </div>
 
           {/* Tags */}
-          {product.aiTags?.length > 0 && (
+          {parsedTags.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {product.aiTags.map((tag, i) => (
+              {parsedTags.map((tag, i) => (
                 <span key={i} className="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded-full">
                   #{tag}
                 </span>

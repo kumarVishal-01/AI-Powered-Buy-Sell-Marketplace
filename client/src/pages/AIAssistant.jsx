@@ -40,7 +40,8 @@ const AIAssistant = () => {
     setLoading(true);
 
     try {
-      const res = await axios.post(`${API_URL}/ai/assistant`, { query });
+      const history = messages.map(m => ({ role: m.role, text: m.text }));
+      const res = await axios.post(`${API_URL}/ai/assistant`, { query, history });
       const { reply, products, count } = res.data;
 
       const assistantMsg = {

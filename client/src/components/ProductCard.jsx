@@ -8,6 +8,30 @@ const ProductCard = ({ product, compact = false }) => {
     Low: 'border-slate-100'
   };
 
+  const parseTags = (tags) => {
+    if (!tags) return [];
+    if (Array.isArray(tags)) {
+      if (tags.length === 1 && typeof tags[0] === 'string' && tags[0].startsWith('[')) {
+        try {
+          return JSON.parse(tags[0]);
+        } catch {
+          return tags;
+        }
+      }
+      return tags;
+    }
+    if (typeof tags === 'string') {
+      try {
+        return JSON.parse(tags);
+      } catch {
+        return [tags];
+      }
+    }
+    return [];
+  };
+
+  const parsedTags = parseTags(product.aiTags);
+
   return (
     <Link
       to={`/product/${product._id}`}
@@ -69,9 +93,9 @@ const ProductCard = ({ product, compact = false }) => {
         </h3>
 
         {/* Tags */}
-        {!compact && product.aiTags?.length > 0 && (
+        {!compact && parsedTags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-2">
-            {product.aiTags.slice(0, 2).map((tag, i) => (
+            {parsedTags.slice(0, 2).map((tag, i) => (
               <span key={i} className="text-xs text-slate-400">#{tag}</span>
             ))}
           </div>

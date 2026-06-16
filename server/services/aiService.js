@@ -1,7 +1,7 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
+const model = genAI.getGenerativeModel({ model: 'gemini-3.1-flash-lite' });
 
 /**
  * Helper: Parse JSON safely from Gemini response text
@@ -160,30 +160,35 @@ Return ONLY valid JSON, no markdown, no extra text.`;
 }
 
 /**
- * FEATURE 4: AI Buyer Assistant — understand intent and return product filters
- * @param {string} query - User's natural language query
- * @returns {object} { filters, reply } where filters match Product schema
+ * FEATURE 4: AI Buyer Assistant Filter Extractor
  */
-async function runAssistant(query) {
+async function extractAssistantFilters(query, history = []) {
+    let historyText = '';
+    if (history && history.length > 0) {
+        const recentHistory = history.slice(-6);
+        historyText = '\nRecent conversation history:\n' +
+            recentHistory.map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.text}`).join('\n') + '\n';
+    }
+
     const prompt = `
-You are a helpful AI shopping assistant for an Indian second-hand marketplace.
+You are a search filter extractor for a second-hand marketplace.
+${historyText}
+Current User message: "${query}"
 
-User query: "${query}"
+Extract structured search filters for the database based on the user's message and conversation history.
+Available categories: Electronics, Furniture, Clothing, Books, Sports, Vehicles, Others.
 
-Extract product search filters from this query. Available categories: Electronics, Furniture, Clothing, Books, Sports, Vehicles, Others.
-
-Return ONLY a JSON object with these fields (use null for fields not mentioned):
+Return ONLY a JSON object:
 {
-  "filters": {
-    "category": "<category or null>",
-    "maxPrice": <number in INR or null>,
-    "minPrice": <number in INR or null>,
-    "brand": "<brand name or null>",
-    "condition": "<New|Used - Like New|Used - Good|Used - Fair|null>",
-    "keyword": "<search keyword or null>"
-  },
-  "reply": "A friendly one-sentence response acknowledging what you're searching for"
+  "category": "<category or null>",
+  "maxPrice": <max price in INR as number, or null>,
+  "minPrice": <min price in INR as number, or null>,
+  "brand": "<brand name or null>",
+  "keyword": "<specific model, color, feature, or null. Do NOT include generic category names like 'phone', 'laptop', 'furniture', 'car', 'clothing', 'book', 'sports', or the brand name itself. Set to null if none.>",
+  "condition": "<New|Used - Like New|Used - Good|Used - Fair|null>"
 }
+
+IMPORTANT: Do NOT infer parent brand names that are not explicitly present in the query text. For example, if the query is "fortuner", do NOT output brand as "Toyota" since "Toyota" is not in the text; set brand to null and keyword to "fortuner". Only set brand to "Toyota" if the user explicitly typed "Toyota Fortuner" or "Toyota".
 
 Return ONLY valid JSON, no markdown, no extra text.`;
 
@@ -194,11 +199,51 @@ Return ONLY valid JSON, no markdown, no extra text.`;
         if (!parsed) throw new Error('Invalid response');
         return parsed;
     } catch (err) {
-        console.error('AI runAssistant error:', err.message);
-        return {
-            filters: { category: null, maxPrice: null, minPrice: null, brand: null, keyword: query },
-            reply: `Searching for: ${query}`
-        };
+        console.error('AI extractAssistantFilters error:', err.message);
+        return { category: null, maxPrice: null, minPrice: null, brand: null, keyword: query, condition: null };
+    }
+}
+
+/**
+ * FEATURE 4b: AI Buyer Assistant Response Generator
+ */
+async function generateAssistantResponse(query, history = [], products = []) {
+    let historyText = '';
+    if (history && history.length > 0) {
+        const recentHistory = history.slice(-6);
+        historyText = '\nRecent conversation history:\n' +
+            recentHistory.map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.text}`).join('\n') + '\n';
+    }
+
+    let productsText = 'No matching products found in our marketplace.';
+    if (products && products.length > 0) {
+        productsText = 'Here are the matching products currently listed in our marketplace:\n' +
+            products.map((p, idx) => `${idx + 1}. Title: "${p.title}", Category: "${p.category}", Brand: "${p.brand || 'N/A'}", Price: ₹${p.price}, Condition: "${p.condition}", Description: "${p.description}"`).join('\n');
+    }
+
+    const prompt = `
+You are a helpful and friendly AI shopping assistant for an Indian second-hand marketplace.
+${historyText}
+Available Marketplace Products for this turn:
+${productsText}
+
+Current User Message: "${query}"
+
+Reply to the user's message in a friendly, conversational manner (1-3 sentences).
+- If they are searching for products, acknowledge what you found or suggest options.
+- If they ask about details (like description, price, condition, scratches, battery health) of a product in the list, look at the description and details provided above and explain it to them clearly.
+- If no products match, politely let them know and suggest they adjust their filters or check back later.
+- Do NOT make up any details or products that are not listed in the "Available Marketplace Products" above.
+
+Return ONLY the plain text response. No JSON, no markdown code fences.`;
+
+    try {
+        const result = await model.generateContent(prompt);
+        const text = result.response.text();
+        return text.trim();
+    } catch (err) {
+        console.error('AI generateAssistantResponse error:', err.message);
+        return `I can help you with that. Found ${products.length} products.`;
     }
 }
 
@@ -221,14 +266,16 @@ Return ONLY a JSON object:
   "maxPrice": <max price in INR as number, or null>,
   "minPrice": <min price in INR as number, or null>,
   "brand": "<brand name or null>",
-  "keyword": "<main search keyword>",
+  "keyword": "<specific model, color, feature, or null. Do NOT include generic category names like 'phone', 'laptop', 'furniture', 'car', 'clothing', 'book', 'sports', or the brand name itself. Set to null if none.>",
   "condition": "<New|Used - Like New|Used - Good|Used - Fair|null>"
 }
 
+IMPORTANT: Do NOT infer parent brand names that are not explicitly present in the query text. For example, if the query is "fortuner", do NOT output brand as "Toyota" since "Toyota" is not in the text; set brand to null and keyword to "fortuner". Only set brand to "Toyota" if the user explicitly typed "Toyota Fortuner" or "Toyota".
+
 Examples:
-- "Samsung phone under 20000" → { category: "Electronics", maxPrice: 20000, brand: "Samsung", keyword: "phone" }
-- "cheap furniture" → { category: "Furniture", maxPrice: 5000, keyword: "furniture" }
-- "gaming laptops" → { category: "Electronics", keyword: "gaming laptop" }
+- "Samsung phone under 20000" → { category: "Electronics", maxPrice: 20000, brand: "Samsung", keyword: null }
+- "cheap furniture" → { category: "Furniture", maxPrice: 5000, keyword: null }
+- "gaming laptops" → { category: "Electronics", keyword: "gaming" }
 
 Return ONLY valid JSON, no markdown, no extra text.`;
 
@@ -248,6 +295,7 @@ module.exports = {
     generateListing,
     recommendPrice,
     detectFraud,
-    runAssistant,
-    extractSearchFilters
+    extractSearchFilters,
+    extractAssistantFilters,
+    generateAssistantResponse
 };

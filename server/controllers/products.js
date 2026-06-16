@@ -94,6 +94,14 @@ exports.createProduct = async (req, res) => {
             });
         }
 
+        if (req.body.aiTags && typeof req.body.aiTags === 'string') {
+            try {
+                req.body.aiTags = JSON.parse(req.body.aiTags);
+            } catch (err) {
+                // Leave as is if parsing fails
+            }
+        }
+
         // Create product first
         const product = await Product.create(req.body);
 
@@ -135,6 +143,14 @@ exports.updateProduct = async (req, res) => {
 
         if (product.seller.toString() !== req.user.id && req.user.role !== 'admin') {
             return res.status(401).json({ success: false, message: 'Not authorized to update this product' });
+        }
+
+        if (req.body.aiTags && typeof req.body.aiTags === 'string') {
+            try {
+                req.body.aiTags = JSON.parse(req.body.aiTags);
+            } catch (err) {
+                // Leave as is if parsing fails
+            }
         }
 
         product = await Product.findByIdAndUpdate(req.params.id, req.body, {

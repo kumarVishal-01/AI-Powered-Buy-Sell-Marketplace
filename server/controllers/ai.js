@@ -1,6 +1,46 @@
 const Product = require('../models/Product');
 const aiService = require('../services/aiService');
 
+// Helper to construct DB query based on extracted AI filters
+function buildDbQuery(filters, useCategory = true) {
+    const dbQuery = { isSold: false };
+    const conditions = [];
+
+    if (useCategory && filters.category) {
+        conditions.push({ category: filters.category });
+    }
+    if (filters.brand) {
+        conditions.push({
+            $or: [
+                { brand: { $regex: filters.brand, $options: 'i' } },
+                { title: { $regex: filters.brand, $options: 'i' } }
+            ]
+        });
+    }
+    if (filters.keyword) {
+        conditions.push({
+            $or: [
+                { title: { $regex: filters.keyword, $options: 'i' } },
+                { description: { $regex: filters.keyword, $options: 'i' } }
+            ]
+        });
+    }
+    if (filters.condition) {
+        conditions.push({ condition: filters.condition });
+    }
+    if (filters.maxPrice || filters.minPrice) {
+        const priceQuery = {};
+        if (filters.maxPrice) priceQuery.$lte = filters.maxPrice;
+        if (filters.minPrice) priceQuery.$gte = filters.minPrice;
+        conditions.push({ price: priceQuery });
+    }
+
+    if (conditions.length > 0) {
+        dbQuery.$and = conditions;
+    }
+    return dbQuery;
+}
+
 // @desc    Generate AI listing from condition + notes
 // @route   POST /api/ai/generate-listing
 // @access  Private
@@ -44,36 +84,32 @@ exports.recommendPrice = async (req, res) => {
 // @access  Public
 exports.assistant = async (req, res) => {
     try {
-        const { query } = req.body;
+        const { query, history } = req.body;
         if (!query) {
             return res.status(400).json({ success: false, message: 'Query is required' });
         }
 
-        // Extract filters from query
-        const { filters, reply } = await aiService.runAssistant(query);
+        // 1. Extract filters from query & history
+        const filters = await aiService.extractAssistantFilters(query, history);
 
-        // Build MongoDB query
-        const dbQuery = { isSold: false };
-
-        if (filters.category) dbQuery.category = filters.category;
-        if (filters.brand) dbQuery.brand = { $regex: filters.brand, $options: 'i' };
-        if (filters.keyword) {
-            dbQuery.$or = [
-                { title: { $regex: filters.keyword, $options: 'i' } },
-                { description: { $regex: filters.keyword, $options: 'i' } }
-            ];
-        }
-        if (filters.condition) dbQuery.condition = filters.condition;
-        if (filters.maxPrice || filters.minPrice) {
-            dbQuery.price = {};
-            if (filters.maxPrice) dbQuery.price.$lte = filters.maxPrice;
-            if (filters.minPrice) dbQuery.price.$gte = filters.minPrice;
-        }
-
-        const products = await Product.find(dbQuery)
+        // 2. Build MongoDB query
+        let dbQuery = buildDbQuery(filters, true);
+        let products = await Product.find(dbQuery)
             .populate('seller', 'name avatar')
             .sort('-createdAt')
             .limit(12);
+
+        // Fallback: If no products match and category was specified alongside search terms, try without category constraint
+        if (products.length === 0 && filters.category && (filters.brand || filters.keyword)) {
+            dbQuery = buildDbQuery(filters, false);
+            products = await Product.find(dbQuery)
+                .populate('seller', 'name avatar')
+                .sort('-createdAt')
+                .limit(12);
+        }
+
+        // 3. Generate response with products
+        const reply = await aiService.generateAssistantResponse(query, history, products);
 
         res.status(200).json({
             success: true,
@@ -101,27 +137,20 @@ exports.naturalSearch = async (req, res) => {
         const filters = await aiService.extractSearchFilters(query);
 
         // Build MongoDB query
-        const dbQuery = { isSold: false };
-
-        if (filters.category) dbQuery.category = filters.category;
-        if (filters.brand) dbQuery.brand = { $regex: filters.brand, $options: 'i' };
-        if (filters.keyword) {
-            dbQuery.$or = [
-                { title: { $regex: filters.keyword, $options: 'i' } },
-                { description: { $regex: filters.keyword, $options: 'i' } }
-            ];
-        }
-        if (filters.condition) dbQuery.condition = filters.condition;
-        if (filters.maxPrice || filters.minPrice) {
-            dbQuery.price = {};
-            if (filters.maxPrice) dbQuery.price.$lte = filters.maxPrice;
-            if (filters.minPrice) dbQuery.price.$gte = filters.minPrice;
-        }
-
-        const products = await Product.find(dbQuery)
+        let dbQuery = buildDbQuery(filters, true);
+        let products = await Product.find(dbQuery)
             .populate('seller', 'name avatar')
             .sort('-createdAt')
             .limit(20);
+
+        // Fallback: If no products match and category was specified alongside search terms, try without category constraint
+        if (products.length === 0 && filters.category && (filters.brand || filters.keyword)) {
+            dbQuery = buildDbQuery(filters, false);
+            products = await Product.find(dbQuery)
+                .populate('seller', 'name avatar')
+                .sort('-createdAt')
+                .limit(20);
+        }
 
         res.status(200).json({
             success: true,
