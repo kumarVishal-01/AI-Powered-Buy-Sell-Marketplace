@@ -21,7 +21,7 @@ const productSchema = new mongoose.Schema({
     category: {
         type: String,
         required: [true, 'Please add a category'],
-        enum: ['Electronics', 'Furniture', 'Clothing', 'Books', 'Sports', 'Vehicles', 'Others']
+        enum: ['Electronics', 'Furniture', 'Books', 'Sports', 'Vehicles', 'Others']
     },
     seller: {
         type: mongoose.Schema.ObjectId,

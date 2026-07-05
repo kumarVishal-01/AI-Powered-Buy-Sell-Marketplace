@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowRight, Zap, Shield, Bot, Sparkles, TrendingUp, Search } from 'lucide-react';
+import {
+  ArrowRight, Shield, Bot, Sparkles, TrendingUp, Search,
+  Leaf, BadgePercent, HeartHandshake, Laptop, Package, Car,
+  BookOpen, Tag
+} from 'lucide-react';
 import { motion } from 'framer-motion';
 import ProductCard from '../components/ProductCard';
 
@@ -34,9 +38,9 @@ const Home = () => {
   };
 
   return (
-    <div className="space-y-20 pb-20">
+    <div className="space-y-24 pb-24 bg-slate-50/50">
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-16 pb-28 bg-gradient-to-br from-slate-900 via-violet-950 to-slate-900 text-white">
+      <section className="relative overflow-hidden pt-20 pb-32 bg-gradient-to-br from-slate-900 via-violet-950 to-slate-900 text-white">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute -top-40 -right-40 w-96 h-96 bg-violet-600/20 rounded-full blur-3xl"></div>
           <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl"></div>
@@ -52,16 +56,16 @@ const Home = () => {
             >
               {/* AI Badge */}
               <div className="inline-flex items-center gap-2 bg-violet-500/20 border border-violet-500/30 text-violet-300 px-4 py-2 rounded-full text-sm font-medium">
-                <Sparkles className="w-4 h-4" />
-                Powered by Google Gemini AI
+                <Sparkles className="w-4 h-4 animate-pulse" />
+                AI-Powered Second-Hand Marketplace
               </div>
 
-              <h1 className="text-5xl lg:text-7xl font-extrabold leading-tight">
-                Buy & Sell with <span className="bg-gradient-to-r from-violet-400 to-purple-400 bg-clip-text text-transparent">AI Power</span>
+              <h1 className="text-5xl lg:text-7xl font-extrabold leading-tight tracking-tight">
+                Buy & Sell <span className="bg-gradient-to-r from-violet-400 to-purple-400 bg-clip-text text-transparent">Pre-Owned</span> Items
               </h1>
 
-              <p className="text-xl text-slate-300 max-w-lg">
-                The smartest marketplace — AI writes your listings, detects fraud, recommends prices, and finds exactly what you need.
+              <p className="text-xl text-slate-300 max-w-lg leading-relaxed">
+                Give used goods a second life. List items in seconds with AI descriptions, check condition ratings, and bargain with our smart chat assistant.
               </p>
 
               {/* AI Search Bar */}
@@ -71,62 +75,62 @@ const Home = () => {
                   <input
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    placeholder="Try: 'iPhone under ₹30k' or 'gaming laptop'"
-                    className="w-full pl-12 pr-4 py-4 bg-white/10 backdrop-blur border border-white/20 rounded-2xl text-white placeholder-white/40 focus:outline-none focus:border-violet-400 focus:bg-white/15 transition-all"
+                    placeholder="Try: 'used iPhone 13', 'thrift jacket', or 'study table'"
+                    className="w-full pl-12 pr-4 py-4 bg-white/10 backdrop-blur border border-white/20 rounded-2xl text-white placeholder-white/40 focus:outline-none focus:border-violet-400 focus:bg-white/15 transition-all shadow-inner"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="px-6 py-4 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-2xl transition-all shadow-lg shadow-violet-900/50 flex items-center gap-2"
+                  className="px-6 py-4 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-2xl transition-all shadow-lg shadow-violet-900/50 flex items-center gap-2 cursor-pointer"
                 >
                   <Search className="w-5 h-5" />
                 </button>
               </form>
 
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link to="/shop" className="px-8 py-4 bg-white text-slate-900 font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-xl hover:bg-slate-100">
-                  Browse Marketplace
+              <div className="flex flex-col sm:flex-row gap-4 pt-2">
+                <Link to="/shop" className="px-8 py-4 bg-white text-slate-900 font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 shadow-xl hover:bg-slate-100">
+                  Explore Pre-Loved Goods
                   <ArrowRight className="w-5 h-5" />
                 </Link>
-                <Link to="/ai-assistant" className="px-8 py-4 bg-violet-600/30 hover:bg-violet-600/40 text-white font-bold rounded-xl transition-all border border-violet-500/40 flex items-center gap-2 justify-center">
-                  <Bot className="w-5 h-5" />
-                  Ask AI Assistant
+                <Link to="/create-product" className="px-8 py-4 bg-violet-600 hover:bg-violet-500 text-white font-extrabold rounded-xl transition-all flex items-center gap-2 justify-center shadow-lg shadow-violet-900/50 border border-violet-500/40">
+                  <Tag className="w-5 h-5" />
+                  Sell an Item
                 </Link>
               </div>
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, delay: 0.2 }}
               className="hidden lg:block relative"
             >
               <div className="absolute -inset-4 bg-violet-500/20 blur-3xl rounded-full"></div>
               <img
-                src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&q=80&w=2070"
-                alt="AI Marketplace"
-                className="rounded-3xl shadow-2xl relative z-10 border border-white/10"
+                src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=2070&auto=format&fit=crop"
+                alt="Pre-owned watch"
+                className="rounded-3xl shadow-2xl relative z-10 border border-white/10 object-cover w-full h-[450px]"
               />
               {/* Floating AI Cards */}
-              <div className="absolute -bottom-4 -left-4 bg-white rounded-2xl p-3 shadow-xl z-20">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-violet-100 rounded-lg flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-violet-600" />
+              <div className="absolute -bottom-4 -left-4 bg-white rounded-2xl p-4 shadow-xl z-20 border border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-violet-100 rounded-xl flex items-center justify-center">
+                    <Sparkles className="w-5 h-5 text-violet-600" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-slate-900">AI Generated</p>
-                    <p className="text-xs text-slate-500">Title & Description</p>
+                    <p className="text-sm font-black text-slate-900">AI Valuation Check</p>
+                    <p className="text-xs text-slate-500">Suggested price based on age & wear</p>
                   </div>
                 </div>
               </div>
-              <div className="absolute -top-4 -right-4 bg-white rounded-2xl p-3 shadow-xl z-20">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                    <Shield className="w-4 h-4 text-green-600" />
+              <div className="absolute -top-4 -right-4 bg-white rounded-2xl p-4 shadow-xl z-20 border border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
+                    <Shield className="w-5 h-5 text-emerald-600" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-slate-900">Fraud Score: 3/100</p>
-                    <p className="text-xs text-green-500">Low Risk ✓</p>
+                    <p className="text-sm font-black text-slate-900">Condition Verified</p>
+                    <p className="text-xs text-emerald-600 font-semibold">Gently Used - Excellent ✓</p>
                   </div>
                 </div>
               </div>
@@ -135,39 +139,171 @@ const Home = () => {
         </div>
       </section>
 
-      {/* AI Features Section */}
+      {/* Pre-Owned Categories */}
       <section className="max-w-7xl mx-auto px-4">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-extrabold text-slate-900 mb-3">Powered by Artificial Intelligence</h2>
-          <p className="text-slate-500 max-w-xl mx-auto">Every step of your marketplace journey is enhanced by AI</p>
+          <h2 className="text-3xl font-extrabold text-slate-900 mb-3">
+            Browse Popular Pre-Owned Categories
+          </h2>
+          <p className="text-slate-500 max-w-xl mx-auto">
+            Find high-quality second-hand items across our most popular categories at unbeatable prices.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+          {[
+            { name: 'Electronics', icon: Laptop, color: 'from-blue-500 to-cyan-500', count: 'Phones, Laptops, Gadgets' },
+            { name: 'Furniture', icon: Package, color: 'from-amber-500 to-orange-500', count: 'Desks, Chairs, Tables' },
+            { name: 'Vehicles', icon: Car, color: 'from-emerald-500 to-teal-500', count: 'Cars, Bikes, Scooters' },
+            { name: 'Books', icon: BookOpen, color: 'from-violet-500 to-purple-500', count: 'Textbooks, Novels, Comics' },
+            { name: 'Others', icon: Sparkles, color: 'from-pink-500 to-rose-500', count: 'Sports, Hobbies, Gear' },
+          ].map((cat, i) => (
+            <Link
+              key={i}
+              to={`/shop?category=${cat.name}`}
+              className="group bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all text-center flex flex-col items-center justify-center cursor-pointer"
+            >
+              <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${cat.color} text-white flex items-center justify-center mb-4 group-hover:scale-110 transition-all shadow-md`}>
+                <cat.icon className="w-6 h-6" />
+              </div>
+              <h3 className="font-extrabold text-slate-800 text-lg mb-1 group-hover:text-violet-600 transition-colors">{cat.name}</h3>
+              <p className="text-xs text-slate-400">{cat.count}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Why Second-Hand Section */}
+      <section className="max-w-7xl mx-auto px-4">
+        <div className="bg-slate-900 text-white rounded-3xl p-8 md:p-16 relative overflow-hidden">
+          <div className="absolute inset-0 overflow-hidden opacity-30">
+            <div className="absolute -top-40 -left-40 w-96 h-96 bg-emerald-600/20 rounded-full blur-3xl"></div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
+            <div className="space-y-6">
+              <span className="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-1.5 rounded-full">
+                <Leaf className="w-3.5 h-3.5" />
+                Go Green, Save Money
+              </span>
+              <h2 className="text-3xl md:text-5xl font-extrabold leading-tight">
+                Why Choose Pre-Owned?
+              </h2>
+              <p className="text-slate-300 leading-relaxed text-lg">
+                By choosing pre-loved items, you're not just saving up to 70% off original retail prices—you're also keeping quality products in use and reducing landfills and carbon emissions.
+              </p>
+              <div className="space-y-6 pt-4">
+                <div className="flex gap-4">
+                  <div className="mt-1 bg-emerald-500/10 text-emerald-400 p-2.5 rounded-xl h-fit border border-emerald-500/20">
+                    <Leaf className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-lg text-white">Eco-Friendly Shopping</h4>
+                    <p className="text-sm text-slate-400">Reduce waste by participating in the circular economy, extending the lifespan of products.</p>
+                  </div>
+                </div>
+                <div className="flex gap-4">
+                  <div className="mt-1 bg-blue-500/10 text-blue-400 p-2.5 rounded-xl h-fit border border-blue-500/20">
+                    <BadgePercent className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-lg text-white">Great Bargains</h4>
+                    <p className="text-sm text-slate-400">Find flagship and high-end brands at small-budget costs, fully tested by pre-listing audits.</p>
+                  </div>
+                </div>
+                <div className="flex gap-4">
+                  <div className="mt-1 bg-violet-500/10 text-violet-400 p-2.5 rounded-xl h-fit border border-violet-500/20">
+                    <HeartHandshake className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-lg text-white">AI-Audited Trust</h4>
+                    <p className="text-sm text-slate-400">We check reviews, scan photos, and audit used descriptions to filter fake accounts and details.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="relative">
+              <div className="absolute -inset-2 bg-gradient-to-tr from-emerald-500/20 to-violet-500/20 blur-2xl rounded-3xl"></div>
+              <img
+                src="https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&q=80&w=2070"
+                alt="Pre-owned motorcycle vehicle"
+                className="rounded-3xl shadow-2xl border border-slate-800 relative z-10 w-full h-[450px] object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How it Works Section */}
+      <section className="max-w-7xl mx-auto px-4">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-extrabold text-slate-900 mb-3">How It Works</h2>
+          <p className="text-slate-500 max-w-xl mx-auto">Buying and selling old products has never been this simple.</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {[
+            {
+              step: '01',
+              title: 'Snap & List Pre-loved Items',
+              desc: 'Upload a picture of your old item. Our Gemini AI analyzes the image to suggest a fair condition grade and write your listing copy instantly.',
+              color: 'border-blue-100 hover:border-blue-200'
+            },
+            {
+              step: '02',
+              title: 'Set the Perfect Price',
+              desc: 'AI recommends a optimal price range based on the items brand, age, and condition to help you get the best deal and sell faster.',
+              color: 'border-violet-100 hover:border-violet-200'
+            },
+            {
+              step: '03',
+              title: 'Transact with Confidence',
+              desc: 'Chat directly, make and accept offers, and secure the item using our reservation and purchase verification system.',
+              color: 'border-emerald-100 hover:border-emerald-200'
+            }
+          ].map((item, idx) => (
+            <div key={idx} className={`bg-white p-8 rounded-3xl border-2 ${item.color} shadow-sm relative overflow-hidden transition-all duration-300 hover:shadow-md`}>
+              <span className="text-6xl font-black bg-gradient-to-br from-slate-100 to-slate-200 bg-clip-text text-transparent absolute right-4 top-4 select-none">
+                {item.step}
+              </span>
+              <h3 className="font-extrabold text-slate-900 text-lg mb-3 relative z-10">{item.title}</h3>
+              <p className="text-slate-500 text-sm leading-relaxed relative z-10">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* AI Smart Features Section */}
+      <section className="max-w-7xl mx-auto px-4">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-extrabold text-slate-900 mb-3">AI features built for Used Gear</h2>
+          <p className="text-slate-500 max-w-xl mx-auto">Every step of your trading journey is guided and verified by Google Gemini AI</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             {
               icon: Sparkles,
               title: 'AI Listing Generator',
-              desc: 'Upload photos and let AI write your title, description, and tags automatically.',
+              desc: 'Upload used item photos and let AI write descriptive titles, complete details, and search tags automatically.',
               color: 'bg-violet-100 text-violet-600',
               gradient: 'from-violet-50 to-purple-50'
             },
             {
               icon: TrendingUp,
-              title: 'Price Recommendation',
-              desc: 'Get AI-powered price suggestions based on category, brand, age and condition.',
+              title: 'Fair Pricing Auditor',
+              desc: 'Get smart used pricing recommendations based on brand, age, condition, and market depreciation.',
               color: 'bg-blue-100 text-blue-600',
               gradient: 'from-blue-50 to-cyan-50'
             },
             {
               icon: Shield,
-              title: 'Fraud Detection',
-              desc: 'Every listing is analyzed by AI for suspicious patterns before publishing.',
+              title: 'Anti-Fraud Scanner',
+              desc: 'Every pre-owned listing is scanned by AI to cross-verify descriptions, identify suspicious images, and filter spammers.',
               color: 'bg-green-100 text-green-600',
               gradient: 'from-green-50 to-emerald-50'
             },
             {
               icon: Bot,
-              title: 'AI Buyer Assistant',
-              desc: 'Chat naturally — "Show me laptops under 40k" — and get instant results.',
+              title: 'AI Buying Assistant',
+              desc: 'Search naturally: chat "find a clean used study desk under ₹2,000" and get instant recommendations.',
               color: 'bg-orange-100 text-orange-600',
               gradient: 'from-orange-50 to-amber-50'
             }
@@ -178,12 +314,12 @@ const Home = () => {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1 }}
               viewport={{ once: true }}
-              className={`bg-gradient-to-br ${feature.gradient} p-6 rounded-2xl border border-white shadow-sm hover:shadow-md transition-all`}
+              className={`bg-gradient-to-br ${feature.gradient} p-6 rounded-3xl border border-white shadow-sm hover:shadow-md transition-all`}
             >
-              <div className={`w-12 h-12 ${feature.color} rounded-xl flex items-center justify-center mb-4`}>
+              <div className={`w-12 h-12 ${feature.color} rounded-2xl flex items-center justify-center mb-4`}>
                 <feature.icon className="w-6 h-6" />
               </div>
-              <h3 className="font-bold text-slate-900 mb-2">{feature.title}</h3>
+              <h3 className="font-extrabold text-slate-900 mb-2">{feature.title}</h3>
               <p className="text-slate-500 text-sm leading-relaxed">{feature.desc}</p>
             </motion.div>
           ))}
@@ -196,9 +332,9 @@ const Home = () => {
           <div>
             <h2 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
               <TrendingUp className="text-violet-600" />
-              Newly Listed
+              Curated Pre-Owned Listings
             </h2>
-            <p className="text-slate-500 mt-1">Discover what's fresh in the market</p>
+            <p className="text-slate-500 mt-1">Discover recently added second-hand products in your area</p>
           </div>
           <Link to="/shop" className="text-violet-600 font-bold flex items-center hover:underline">
             View All <ArrowRight className="w-4 h-4 ml-1" />
@@ -226,18 +362,19 @@ const Home = () => {
 
       {/* AI Assistant CTA */}
       <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-gradient-to-r from-violet-600 to-purple-600 rounded-3xl p-10 text-white text-center">
+        <div className="bg-gradient-to-r from-violet-600 to-purple-600 rounded-3xl p-10 text-white text-center relative overflow-hidden">
+          <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-white/5 rounded-full blur-2xl"></div>
           <Bot className="w-14 h-14 mx-auto mb-4 opacity-90" />
-          <h2 className="text-3xl font-extrabold mb-3">Can't find what you're looking for?</h2>
+          <h2 className="text-3xl font-extrabold mb-3">Can't find the right used gear?</h2>
           <p className="text-violet-200 mb-6 max-w-md mx-auto">
-            Ask our AI assistant in plain English. It understands what you need and searches the marketplace for you.
+            Ask our AI assistant in natural language. It searches the entire pre-owned catalog and matches conditions, models, and budgets for you.
           </p>
           <Link
             to="/ai-assistant"
             className="inline-flex items-center gap-2 bg-white text-violet-600 font-bold px-8 py-4 rounded-xl hover:bg-violet-50 transition-all shadow-lg"
           >
             <Sparkles className="w-5 h-5" />
-            Try AI Assistant
+            Try AI Search Assistant
           </Link>
         </div>
       </section>

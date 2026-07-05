@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Search, Filter, SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
@@ -6,18 +7,30 @@ import ProductCard from '../components/ProductCard';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const Shop = () => {
+  const [searchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
-    search: '',
-    category: '',
-    minPrice: '',
-    maxPrice: '',
+    search: searchParams.get('search') || searchParams.get('q') || '',
+    category: searchParams.get('category') || '',
+    minPrice: searchParams.get('minPrice') || '',
+    maxPrice: searchParams.get('maxPrice') || '',
     sort: '-createdAt',
     page: 1
   });
   const [pagination, setPagination] = useState({ totalPages: 1, currentPage: 1 });
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    setFilters({
+      search: searchParams.get('search') || searchParams.get('q') || '',
+      category: searchParams.get('category') || '',
+      minPrice: searchParams.get('minPrice') || '',
+      maxPrice: searchParams.get('maxPrice') || '',
+      sort: '-createdAt',
+      page: 1
+    });
+  }, [searchParams]);
 
   useEffect(() => {
     fetchProducts();
@@ -85,8 +98,9 @@ const Shop = () => {
               <option value="">All Categories</option>
               <option value="Electronics">Electronics</option>
               <option value="Furniture">Furniture</option>
-              <option value="Clothing">Clothing</option>
               <option value="Books">Books</option>
+              <option value="Sports">Sports</option>
+              <option value="Vehicles">Vehicles</option>
               <option value="Others">Others</option>
             </select>
           </div>

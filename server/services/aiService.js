@@ -36,7 +36,7 @@ Generate a JSON object with exactly these fields:
 {
   "title": "A concise, SEO-friendly product title (max 10 words)",
   "description": "A detailed, honest description (3-4 sentences, mention condition and key features)",
-  "category": "One of: Electronics, Furniture, Clothing, Books, Sports, Vehicles, Others",
+  "category": "One of: Electronics, Furniture, Books, Sports, Vehicles, Others",
   "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"]
 }
 
@@ -176,7 +176,7 @@ ${historyText}
 Current User message: "${query}"
 
 Extract structured search filters for the database based on the user's message and conversation history.
-Available categories: Electronics, Furniture, Clothing, Books, Sports, Vehicles, Others.
+Available categories: Electronics, Furniture, Books, Sports, Vehicles, Others.
 
 Return ONLY a JSON object:
 {
@@ -184,7 +184,7 @@ Return ONLY a JSON object:
   "maxPrice": <max price in INR as number, or null>,
   "minPrice": <min price in INR as number, or null>,
   "brand": "<brand name or null>",
-  "keyword": "<specific model, color, feature, or null. Do NOT include generic category names like 'phone', 'laptop', 'furniture', 'car', 'clothing', 'book', 'sports', or the brand name itself. Set to null if none.>",
+  "keyword": "<specific model, color, feature, or null. Do NOT include generic category names like 'phone', 'laptop', 'furniture', 'car', 'book', 'sports', or the brand name itself. Set to null if none.>",
   "condition": "<New|Used - Like New|Used - Good|Used - Fair|null>"
 }
 
@@ -258,7 +258,7 @@ You are a search filter extractor for an Indian second-hand marketplace.
 
 User search: "${query}"
 
-Extract structured search filters. Available categories: Electronics, Furniture, Clothing, Books, Sports, Vehicles, Others.
+Extract structured search filters. Available categories: Electronics, Furniture, Books, Sports, Vehicles, Others.
 
 Return ONLY a JSON object:
 {
@@ -266,7 +266,7 @@ Return ONLY a JSON object:
   "maxPrice": <max price in INR as number, or null>,
   "minPrice": <min price in INR as number, or null>,
   "brand": "<brand name or null>",
-  "keyword": "<specific model, color, feature, or null. Do NOT include generic category names like 'phone', 'laptop', 'furniture', 'car', 'clothing', 'book', 'sports', or the brand name itself. Set to null if none.>",
+  "keyword": "<specific model, color, feature, or null. Do NOT include generic category names like 'phone', 'laptop', 'furniture', 'car', 'book', 'sports', or the brand name itself. Set to null if none.>",
   "condition": "<New|Used - Like New|Used - Good|Used - Fair|null>"
 }
 

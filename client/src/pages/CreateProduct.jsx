@@ -9,7 +9,7 @@ import PriceRecommendation from '../components/PriceRecommendation';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-const CATEGORIES = ['Electronics', 'Furniture', 'Clothing', 'Books', 'Sports', 'Vehicles', 'Others'];
+const CATEGORIES = ['Electronics', 'Furniture', 'Books', 'Sports', 'Vehicles', 'Others'];
 const CONDITIONS = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
 
 const CreateProduct = () => {
