@@ -113,29 +113,70 @@ const Orders = () => {
               }</p>
               <p>Ordered: {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
             </div>
+
+            {/* Verification Status Indicator */}
+            {order.status === 'confirmed' && (
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100 w-fit">
+                <div className="flex items-center gap-1.5">
+                  <span className={`w-2.5 h-2.5 rounded-full ${order.sellerCompleted ? 'bg-green-500 animate-pulse' : 'bg-slate-300'}`} />
+                  <span className="text-slate-600 font-medium">Seller: {order.sellerCompleted ? 'Verified' : 'Pending'}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className={`w-2.5 h-2.5 rounded-full ${order.buyerCompleted ? 'bg-green-500 animate-pulse' : 'bg-slate-300'}`} />
+                  <span className="text-slate-600 font-medium">Buyer: {order.buyerCompleted ? 'Verified' : 'Pending'}</span>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Amount */}
-          <div className="text-right flex-shrink-0">
+          {/* Amount and Actions */}
+          <div className="text-right flex-shrink-0 flex flex-col justify-between h-full min-h-[80px]">
             <p className="text-xl font-black text-slate-900">₹{order.amount?.toLocaleString()}</p>
 
             {/* Seller Actions */}
             {isSeller && order.status === 'confirmed' && (
-              <div className="flex flex-col gap-1 mt-3">
-                <button
-                  onClick={() => updateStatus(order._id, 'completed')}
-                  disabled={updatingOrder === order._id}
-                  className="text-xs bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 disabled:opacity-50"
-                >
-                  Mark Complete
-                </button>
-                <button
-                  onClick={() => updateStatus(order._id, 'cancelled')}
-                  disabled={updatingOrder === order._id}
-                  className="text-xs bg-red-100 text-red-600 px-3 py-1 rounded-lg hover:bg-red-200 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
+              <div className="flex flex-col gap-1.5 mt-3">
+                {!order.sellerCompleted ? (
+                  <>
+                    <button
+                      onClick={() => updateStatus(order._id, 'completed')}
+                      disabled={updatingOrder === order._id}
+                      className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 disabled:opacity-50 font-bold transition-all"
+                    >
+                      Mark Complete
+                    </button>
+                    <button
+                      onClick={() => updateStatus(order._id, 'cancelled')}
+                      disabled={updatingOrder === order._id}
+                      className="text-xs bg-red-100 text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-200 disabled:opacity-50 font-bold transition-all"
+                    >
+                      Cancel Order
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs font-bold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-lg border border-yellow-200 block text-center">
+                    Awaiting Buyer Confirm
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Buyer Actions */}
+            {!isSeller && order.status === 'confirmed' && (
+              <div className="flex flex-col gap-1.5 mt-3">
+                {!order.buyerCompleted ? (
+                  <button
+                    onClick={() => updateStatus(order._id, 'completed')}
+                    disabled={updatingOrder === order._id}
+                    className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 disabled:opacity-50 font-bold transition-all"
+                  >
+                    Confirm Receipt
+                  </button>
+                ) : (
+                  <span className="text-xs font-bold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-lg border border-yellow-200 block text-center">
+                    Awaiting Seller Confirm
+                  </span>
+                )}
               </div>
             )}
           </div>

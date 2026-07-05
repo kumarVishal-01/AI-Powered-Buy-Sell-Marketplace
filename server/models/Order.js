@@ -38,6 +38,14 @@ const orderSchema = new mongoose.Schema({
         type: String,
         default: null
     },
+    sellerCompleted: {
+        type: Boolean,
+        default: false
+    },
+    buyerCompleted: {
+        type: Boolean,
+        default: false
+    },
     // Optional buyer notes
     notes: {
         type: String,

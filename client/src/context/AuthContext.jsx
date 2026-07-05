@@ -68,6 +68,16 @@ export const AuthProvider = ({ children }) => {
         return res.data;
     };
 
+    const updateProfile = async (formData) => {
+        const res = await axios.put(`${API_URL}/auth/update-profile`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data'
+            }
+        });
+        setUser(res.data.user);
+        return res.data;
+    };
+
     const logout = async () => {
         try {
             await axios.get(`${API_URL}/auth/logout`);
@@ -80,7 +90,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, login, register, logout, setUser }}>
+        <AuthContext.Provider value={{ user, loading, login, register, logout, setUser, updateProfile }}>
             {children}
         </AuthContext.Provider>
     );

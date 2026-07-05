@@ -6,7 +6,7 @@ import { toast } from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import {
   CreditCard, Lock, ArrowLeft, CheckCircle,
-  Smartphone, Building2, Wallet
+  Smartphone, Building2, Wallet, MapPin
 } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -14,7 +14,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const MockPayment = () => {
   const { orderId } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,6 +26,31 @@ const MockPayment = () => {
     expiry: '',
     cvv: ''
   });
+
+  const [isEditingAddress, setIsEditingAddress] = useState(false);
+  const [addressInput, setAddressInput] = useState(user?.address || '');
+  const [savingAddress, setSavingAddress] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setAddressInput(user.address || '');
+    }
+  }, [user]);
+
+  const handleSaveAddress = async () => {
+    setSavingAddress(true);
+    try {
+      const data = new FormData();
+      data.append('address', addressInput.trim());
+      await updateProfile(data);
+      toast.success('Delivery address updated!');
+      setIsEditingAddress(false);
+    } catch (err) {
+      toast.error('Failed to update address');
+    } finally {
+      setSavingAddress(false);
+    }
+  };
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -131,6 +156,45 @@ const MockPayment = () => {
         <div className="lg:col-span-3 bg-white p-8">
           <h3 className="text-2xl font-bold text-slate-900 mb-2">Payment Details</h3>
           <p className="text-slate-500 text-sm mb-6">This is a simulated payment — no real money involved</p>
+
+          {/* Delivery Address Section */}
+          <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 mb-6">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-violet-600" />
+                Delivery Address
+              </h4>
+              <button
+                onClick={() => setIsEditingAddress(!isEditingAddress)}
+                className="text-xs font-bold text-violet-600 hover:text-violet-700 transition-colors"
+              >
+                {isEditingAddress ? 'Cancel' : user?.address ? 'Edit Address' : 'Add Address'}
+              </button>
+            </div>
+
+            {isEditingAddress ? (
+              <div className="space-y-3">
+                <textarea
+                  value={addressInput}
+                  onChange={(e) => setAddressInput(e.target.value)}
+                  placeholder="Enter your shipping/delivery address..."
+                  className="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm focus:border-violet-500 outline-none transition-colors"
+                  rows={2}
+                />
+                <button
+                  onClick={handleSaveAddress}
+                  disabled={savingAddress}
+                  className="bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all disabled:opacity-50"
+                >
+                  {savingAddress ? 'Saving...' : 'Save Address'}
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-600 leading-relaxed">
+                {user?.address ? user.address : 'No address provided. Please add an address to proceed.'}
+              </p>
+            )}
+          </div>
 
           {/* Payment Method Selector */}
           <div className="grid grid-cols-3 gap-3 mb-8">

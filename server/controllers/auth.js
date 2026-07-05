@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 // @access  Public
 exports.register = async (req, res) => {
     try {
-        const { name, email, password, role, contactNumber } = req.body;
+        const { name, email, password, role, contactNumber, address } = req.body;
 
         // Create user
         const user = await User.create({
@@ -14,7 +14,8 @@ exports.register = async (req, res) => {
             email,
             password,
             role,
-            contactNumber
+            contactNumber,
+            address
         });
 
         sendTokenResponse(user, 201, res);
@@ -120,7 +121,55 @@ const sendTokenResponse = (user, statusCode, res) => {
                 email: user.email,
                 role: user.role,
                 avatar: user.avatar,
-                contactNumber: user.contactNumber
+                contactNumber: user.contactNumber,
+                address: user.address
             }
         });
+};
+
+// @desc    Update user profile details
+// @route   PUT /api/auth/update-profile
+// @access  Private
+exports.updateProfile = async (req, res) => {
+    try {
+        const { name, email, contactNumber, address } = req.body;
+
+        const fieldsToUpdate = {};
+        if (name) fieldsToUpdate.name = name;
+        if (email) fieldsToUpdate.email = email;
+        if (contactNumber !== undefined) fieldsToUpdate.contactNumber = contactNumber;
+        if (address !== undefined) fieldsToUpdate.address = address;
+
+        if (req.file) {
+            let avatarUrl;
+            if (req.file.path.startsWith('http://') || req.file.path.startsWith('https://')) {
+                avatarUrl = req.file.path;
+            } else {
+                const baseUrl = `${req.protocol}://${req.get('host')}`;
+                const relativePath = req.file.path.replace(/\\/g, '/');
+                avatarUrl = `${baseUrl}/${relativePath}`;
+            }
+            fieldsToUpdate.avatar = avatarUrl;
+        }
+
+        const user = await User.findByIdAndUpdate(req.user.id, fieldsToUpdate, {
+            new: true,
+            runValidators: true
+        });
+
+        res.status(200).json({
+            success: true,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                avatar: user.avatar,
+                contactNumber: user.contactNumber,
+                address: user.address
+            }
+        });
+    } catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
 };

@@ -3,6 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ShoppingBag, MessageSquare, LogOut, PlusCircle, Bot, Package, Shield, Sparkles } from 'lucide-react';
 
+const getAvatarUrl = (u) => {
+  if (!u) return '';
+  if (!u.avatar || u.avatar.includes('cloudinary.com/demo/image/upload') || u.avatar.includes('sample.jpg')) {
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=8B5CF6&color=fff&size=128&bold=true`;
+  }
+  return u.avatar;
+};
+
 const Navbar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -68,7 +76,7 @@ const Navbar = () => {
 
               <Link to="/dashboard" className="p-1 hover:bg-slate-100 rounded-full transition-colors" title="Profile">
                 <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-violet-400">
-                  <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                  <img src={getAvatarUrl(user)} alt={user.name} className="w-full h-full object-cover" />
                 </div>
               </Link>
 

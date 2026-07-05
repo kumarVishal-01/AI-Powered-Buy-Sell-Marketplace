@@ -24,6 +24,10 @@ const userSchema = new mongoose.Schema({
     contactNumber: {
         type: String
     },
+    address: {
+        type: String,
+        default: ''
+    },
     avatar: {
         type: String,
         default: 'https://res.cloudinary.com/demo/image/upload/v1622550000/sample.jpg'

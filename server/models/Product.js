@@ -57,6 +57,10 @@ const productSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    isReserved: {
+        type: Boolean,
+        default: false
+    },
     // AI-generated listing fields
     aiGenerated: {
         type: Boolean,

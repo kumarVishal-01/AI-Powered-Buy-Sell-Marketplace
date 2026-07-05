@@ -3,9 +3,16 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
-import { MapPin, Calendar, Tag, Shield, MessageCircle, CreditCard, ChevronLeft, ChevronRight, Phone, Sparkles, AlertTriangle } from 'lucide-react';
+import { MapPin, Calendar, Tag, Shield, MessageCircle, CreditCard, ChevronLeft, ChevronRight, Phone, Sparkles, AlertTriangle, Clock } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+const getAvatarUrl = (avatar, name) => {
+  if (!avatar || avatar.includes('cloudinary.com/demo/image/upload') || avatar.includes('sample.jpg')) {
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'Seller')}&background=8B5CF6&color=fff&size=128&bold=true`;
+  }
+  return avatar;
+};
 
 const ProductDetails = () => {
   const { id } = useParams();
@@ -38,8 +45,11 @@ const ProductDetails = () => {
       return navigate('/login');
     }
     try {
-      if (user.id === product.seller._id || user._id === product.seller._id) {
+      if (product.seller && (user.id === product.seller._id || user._id === product.seller._id)) {
         return toast.error('This is your own product');
+      }
+      if (!product.seller) {
+        return toast.error('Seller profile no longer exists');
       }
       const res = await axios.post(`${API_URL}/chat`, { receiverId: product.seller._id });
       navigate(`/chat/${res.data.data._id}`);
@@ -165,6 +175,11 @@ const ProductDetails = () => {
                   <AlertTriangle className="w-3 h-3" /> Flagged
                 </span>
               )}
+              {product.isReserved && (
+                <span className="px-3 py-1 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-full text-xs font-bold flex items-center gap-1 animate-pulse">
+                  <Clock className="w-3 h-3" /> Reserved
+                </span>
+              )}
             </div>
 
             <h1 className="text-4xl font-extrabold text-slate-900 leading-tight">
@@ -215,12 +230,12 @@ const ProductDetails = () => {
           <div className="p-5 border-2 border-slate-100 rounded-2xl flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-violet-100">
-                <img src={product.seller.avatar} alt={product.seller.name} className="w-full h-full object-cover" />
+                <img src={getAvatarUrl(product.seller?.avatar, product.seller?.name)} alt={product.seller?.name || 'Seller'} className="w-full h-full object-cover" />
               </div>
               <div>
                 <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Seller</p>
-                <p className="font-bold text-slate-900">{product.seller.name}</p>
-                {product.seller.contactNumber && (
+                <p className="font-bold text-slate-900">{product.seller?.name || 'Unknown Seller'}</p>
+                {product.seller?.contactNumber && (
                   <div className="flex items-center text-sm text-slate-500 mt-1 space-x-1">
                     <Phone className="w-3 h-3" />
                     <span>{product.seller.contactNumber}</span>
@@ -246,7 +261,7 @@ const ProductDetails = () => {
 
             <button
               onClick={handleBuyNow}
-              disabled={product.isSold || buyLoading}
+              disabled={product.isSold || product.isReserved || buyLoading}
               className="flex-1 px-8 py-4 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold rounded-xl hover:from-violet-700 hover:to-purple-700 transition-all flex items-center justify-center space-x-2 shadow-xl shadow-violet-200 disabled:opacity-50 disabled:bg-slate-400 disabled:shadow-none"
             >
               {buyLoading ? (
@@ -254,7 +269,9 @@ const ProductDetails = () => {
               ) : (
                 <>
                   <CreditCard className="w-5 h-5" />
-                  <span>{product.isSold ? 'Already Sold' : 'Buy Now'}</span>
+                  <span>
+                    {product.isSold ? 'Already Sold' : product.isReserved ? 'Reserved (Pending Completion)' : 'Buy Now'}
+                  </span>
                 </>
               )}
             </button>

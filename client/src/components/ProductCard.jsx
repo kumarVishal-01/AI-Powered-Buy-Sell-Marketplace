@@ -1,6 +1,13 @@
 import { Link } from 'react-router-dom';
 import { MapPin, Tag, Sparkles, AlertTriangle } from 'lucide-react';
 
+const getAvatarUrl = (avatar, name) => {
+  if (!avatar || avatar.includes('cloudinary.com/demo/image/upload') || avatar.includes('sample.jpg')) {
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'Seller')}&background=8B5CF6&color=fff&size=128&bold=true`;
+  }
+  return avatar;
+};
+
 const ProductCard = ({ product, compact = false }) => {
   const fraudColor = {
     High: 'border-red-200',
@@ -77,6 +84,15 @@ const ProductCard = ({ product, compact = false }) => {
             </span>
           </div>
         )}
+
+        {/* Reserved overlay */}
+        {product.isReserved && !product.isSold && (
+          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+            <span className="bg-yellow-500 text-white font-black text-sm px-4 py-2 rounded-xl shadow-xl">
+              RESERVED
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Content */}
@@ -117,7 +133,7 @@ const ProductCard = ({ product, compact = false }) => {
         {!compact && product.seller && (
           <div className="flex items-center gap-2 mt-3 pt-3 border-t border-slate-50">
             <img
-              src={product.seller.avatar}
+              src={getAvatarUrl(product.seller.avatar, product.seller.name)}
               alt={product.seller.name}
               className="w-5 h-5 rounded-full object-cover"
             />

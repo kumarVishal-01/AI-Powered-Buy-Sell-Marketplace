@@ -16,6 +16,9 @@ exports.createOrder = async (req, res) => {
         if (product.isSold) {
             return res.status(400).json({ success: false, message: 'Product is already sold' });
         }
+        if (product.isReserved) {
+            return res.status(400).json({ success: false, message: 'Product is reserved (pending completion)' });
+        }
         if (product.seller._id.toString() === req.user.id) {
             return res.status(400).json({ success: false, message: 'You cannot buy your own product' });
         }
@@ -74,8 +77,8 @@ exports.processPayment = async (req, res) => {
         order.transactionId = transactionId;
         await order.save();
 
-        // Mark product as sold
-        await Product.findByIdAndUpdate(order.productId._id, { isSold: true });
+        // Mark product as reserved (instead of sold)
+        await Product.findByIdAndUpdate(order.productId._id, { isReserved: true });
 
         res.status(200).json({
             success: true,
@@ -152,7 +155,7 @@ exports.getSellerOrders = async (req, res) => {
     }
 };
 
-// @desc    Update order status (seller action)
+// @desc    Update order status (seller or buyer action)
 // @route   PUT /api/orders/:id/status
 // @access  Private
 exports.updateOrderStatus = async (req, res) => {
@@ -168,12 +171,35 @@ exports.updateOrderStatus = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Order not found' });
         }
 
-        // Only seller can update
-        if (order.sellerId.toString() !== req.user.id && req.user.role !== 'admin') {
+        const isSeller = order.sellerId.toString() === req.user.id;
+        const isBuyer = order.buyerId.toString() === req.user.id;
+        const isAdmin = req.user.role === 'admin';
+
+        if (!isSeller && !isBuyer && !isAdmin) {
             return res.status(401).json({ success: false, message: 'Not authorized' });
         }
 
-        order.status = status;
+        if (status === 'cancelled') {
+            order.status = 'cancelled';
+            // Cancel order, free the product reservation
+            await Product.findByIdAndUpdate(order.productId, { isReserved: false, isSold: false });
+        } else if (status === 'completed') {
+            if (isSeller || isAdmin) {
+                order.sellerCompleted = true;
+            }
+            if (isBuyer || isAdmin) {
+                order.buyerCompleted = true;
+            }
+
+            // Only complete the order when both have confirmed
+            if (order.sellerCompleted && order.buyerCompleted) {
+                order.status = 'completed';
+                await Product.findByIdAndUpdate(order.productId, { isSold: true, isReserved: false });
+            }
+        } else if (status === 'confirmed') {
+            order.status = 'confirmed';
+        }
+
         await order.save();
 
         res.status(200).json({ success: true, data: order });

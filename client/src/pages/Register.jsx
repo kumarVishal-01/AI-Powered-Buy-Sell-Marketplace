@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
-import { Mail, Lock, User, UserPlus, ArrowRight, ShieldCheck, Phone } from 'lucide-react';
+import { Mail, Lock, User, UserPlus, ArrowRight, ShieldCheck, Phone, MapPin } from 'lucide-react';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -10,7 +10,8 @@ const Register = () => {
     email: '',
     password: '',
     role: 'user',
-    contactNumber: ''
+    contactNumber: '',
+    address: ''
   });
   const [loading, setLoading] = useState(false);
   
@@ -104,6 +105,21 @@ const Register = () => {
                 onChange={handleChange}
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500 transition-all outline-none"
                 placeholder="+1 234 567 8900"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700 block">Address (Optional)</label>
+            <div className="relative">
+              <MapPin className="absolute left-3 top-3 text-slate-400 w-5 h-5" />
+              <input
+                name="address"
+                type="text"
+                value={formData.address}
+                onChange={handleChange}
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500 transition-all outline-none"
+                placeholder="123 Main St, City, Country"
               />
             </div>
           </div>
