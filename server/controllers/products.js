@@ -1,4 +1,5 @@
 const Product = require('../models/Product');
+const Order = require('../models/Order');
 const aiService = require('../services/aiService');
 
 // @desc    Get all products
@@ -199,6 +200,165 @@ exports.getMyProducts = async (req, res) => {
             count: products.length,
             data: products
         });
+    } catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+};
+
+// @desc    Get products similar to the user's previous purchases
+// @route   GET /api/products/recommendations/previous-purchases
+// @access  Private
+exports.getProductsSimilarToPreviousPurchases = async (req, res) => {
+    try {
+        // Find paid orders by this user
+        const orders = await Order.find({
+            buyerId: req.user.id,
+            paymentStatus: 'paid'
+        }).populate('productId');
+
+        if (!orders || orders.length === 0) {
+            return res.status(200).json({ success: true, count: 0, data: [] });
+        }
+
+        const purchasedProductIds = orders.map(o => o.productId?._id?.toString()).filter(Boolean);
+        const categories = orders.map(o => o.productId?.category).filter(Boolean);
+        const brands = orders.map(o => o.productId?.brand).filter(Boolean);
+
+        // Find available products in same categories or brands, excluding own listings and already purchased products
+        const query = {
+            isSold: { $ne: true },
+            isReserved: { $ne: true },
+            seller: { $ne: req.user.id },
+            _id: { $nin: purchasedProductIds },
+            $or: [
+                { category: { $in: categories } },
+                { brand: { $in: brands } }
+            ]
+        };
+
+        const products = await Product.find(query)
+            .populate('seller', 'name avatar')
+            .limit(8);
+
+        res.status(200).json({ success: true, count: products.length, data: products });
+    } catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+};
+
+// @desc    Get similar products (based on category, brand, condition, price)
+// @route   GET /api/products/:id/similar
+// @access  Public
+exports.getSimilarProducts = async (req, res) => {
+    try {
+        const product = await Product.findById(req.params.id);
+        if (!product) {
+            return res.status(404).json({ success: false, message: 'Product not found' });
+        }
+
+        // Fetch up to 30 active products in the same category or brand as candidate recommendations
+        const candidates = await Product.find({
+            isSold: { $ne: true },
+            isReserved: { $ne: true },
+            _id: { $ne: product._id }
+        }).populate('seller', 'name avatar');
+
+        // Score similarity
+        const scored = candidates.map(c => {
+            let score = 0;
+            if (c.category === product.category) score += 5;
+            if (c.brand && product.brand && c.brand.toLowerCase() === product.brand.toLowerCase()) score += 3;
+            if (c.condition === product.condition) score += 2;
+            
+            // Price proximity score (up to 5 points)
+            const priceDiffRatio = Math.abs(c.price - product.price) / product.price;
+            const priceScore = Math.max(0, 5 * (1 - priceDiffRatio));
+            score += priceScore;
+
+            return { product: c, score };
+        });
+
+        // Sort descending by score
+        scored.sort((a, b) => b.score - a.score);
+
+        // Take top 4
+        const similarProducts = scored.slice(0, 4).map(item => item.product);
+
+        res.status(200).json({ success: true, count: similarProducts.length, data: similarProducts });
+    } catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+};
+
+// Simple cache for AI Picks: { key: { data, timestamp } }
+const aiPicksCache = {};
+const CACHE_DURATION_MS = 10 * 60 * 1000; // 10 minutes
+
+// @desc    Get top 5 AI picks (personalized if logged in)
+// @route   GET /api/products/recommendations/ai-picks
+// @access  Public (optional Auth)
+exports.getAIPicks = async (req, res) => {
+    try {
+        const cacheKey = req.user ? `user_${req.user.id}` : 'guest';
+        const cached = aiPicksCache[cacheKey];
+        if (cached && (Date.now() - cached.timestamp < CACHE_DURATION_MS)) {
+            return res.status(200).json({ success: true, data: cached.data });
+        }
+
+        // Get all available products
+        const products = await Product.find({ isSold: { $ne: true }, isReserved: { $ne: true } }).populate('seller', 'name avatar');
+        if (products.length === 0) {
+            return res.status(200).json({ success: true, data: [] });
+        }
+
+        // Gather user context if logged in
+        let userContext = null;
+        if (req.user) {
+            // Find past purchases to build context
+            const orders = await Order.find({
+                buyerId: req.user.id,
+                paymentStatus: 'paid'
+            }).populate('productId');
+            
+            const purchasedCategories = [...new Set(orders.map(o => o.productId?.category).filter(Boolean))];
+            const purchasedBrands = [...new Set(orders.map(o => o.productId?.brand).filter(Boolean))];
+
+            userContext = {
+                name: req.user.name,
+                purchasedCategories,
+                purchasedBrands
+            };
+        }
+
+        // Call Gemini to select top 5 products and write explanations
+        const recommendations = await aiService.generateAIPicks(products, userContext);
+
+        // Map recommendations back to actual product documents
+        const mappedProducts = recommendations.map(rec => {
+            const prod = products.find(p => p._id.toString() === rec.id);
+            if (prod) {
+                // Return plain object with reasoning attached
+                const prodObj = prod.toObject();
+                prodObj.whySuitable = rec.whySuitable;
+                return prodObj;
+            }
+            return null;
+        }).filter(Boolean);
+
+        // If mapping failed or returned empty, fallback to first 5 products
+        const finalPicks = mappedProducts.length > 0 ? mappedProducts : products.slice(0, 5).map(p => {
+            const obj = p.toObject();
+            obj.whySuitable = `Excellent product from category ${p.category} showing quality performance.`;
+            return obj;
+        });
+
+        // Save to cache
+        aiPicksCache[cacheKey] = {
+            data: finalPicks,
+            timestamp: Date.now()
+        };
+
+        res.status(200).json({ success: true, data: finalPicks });
     } catch (err) {
         res.status(400).json({ success: false, message: err.message });
     }

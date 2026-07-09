@@ -7,7 +7,7 @@ const { v4: uuidv4 } = require('uuid');
 // @access  Private
 exports.createOrder = async (req, res) => {
     try {
-        const { productId } = req.body;
+        const { productId, amount, address } = req.body;
 
         const product = await Product.findById(productId).populate('seller', 'name');
         if (!product) {
@@ -23,11 +23,17 @@ exports.createOrder = async (req, res) => {
             return res.status(400).json({ success: false, message: 'You cannot buy your own product' });
         }
 
+        const finalAddress = address || req.user.address;
+        if (!finalAddress) {
+            return res.status(400).json({ success: false, message: 'Shipping address is required' });
+        }
+
         const order = await Order.create({
             buyerId: req.user.id,
             sellerId: product.seller._id,
             productId: product._id,
-            amount: product.price,
+            amount: amount || product.price,
+            address: finalAddress,
             currency: 'INR',
             status: 'pending',
             paymentStatus: 'pending'
@@ -38,6 +44,7 @@ exports.createOrder = async (req, res) => {
             data: {
                 orderId: order._id,
                 amount: order.amount,
+                address: order.address,
                 product: {
                     title: product.title,
                     images: product.images,
@@ -63,6 +70,9 @@ exports.processPayment = async (req, res) => {
         }
         if (order.buyerId.toString() !== req.user.id) {
             return res.status(401).json({ success: false, message: 'Not authorized' });
+        }
+        if (order.status !== 'accepted') {
+            return res.status(400).json({ success: false, message: 'Order must be accepted by the seller before payment can be made' });
         }
         if (order.paymentStatus === 'paid') {
             return res.status(400).json({ success: false, message: 'Order already paid' });
@@ -160,11 +170,7 @@ exports.getSellerOrders = async (req, res) => {
 // @access  Private
 exports.updateOrderStatus = async (req, res) => {
     try {
-        const { status } = req.body;
-        const allowed = ['confirmed', 'cancelled', 'completed'];
-        if (!allowed.includes(status)) {
-            return res.status(400).json({ success: false, message: 'Invalid status' });
-        }
+        const { status, amount, address } = req.body;
 
         const order = await Order.findById(req.params.id);
         if (!order) {
@@ -179,25 +185,56 @@ exports.updateOrderStatus = async (req, res) => {
             return res.status(401).json({ success: false, message: 'Not authorized' });
         }
 
-        if (status === 'cancelled') {
-            order.status = 'cancelled';
-            // Cancel order, free the product reservation
-            await Product.findByIdAndUpdate(order.productId, { isReserved: false, isSold: false });
-        } else if (status === 'completed') {
-            if (isSeller || isAdmin) {
-                order.sellerCompleted = true;
+        // Allow address updates by the buyer
+        if (address !== undefined) {
+            if (!isBuyer && !isAdmin) {
+                return res.status(401).json({ success: false, message: 'Only the buyer can update the shipping address' });
             }
-            if (isBuyer || isAdmin) {
-                order.buyerCompleted = true;
+            order.address = address;
+        }
+
+        if (status && status !== order.status) {
+            const allowed = ['accepted', 'confirmed', 'cancelled', 'completed'];
+            if (!allowed.includes(status)) {
+                return res.status(400).json({ success: false, message: 'Invalid status' });
             }
 
-            // Only complete the order when both have confirmed
-            if (order.sellerCompleted && order.buyerCompleted) {
-                order.status = 'completed';
-                await Product.findByIdAndUpdate(order.productId, { isSold: true, isReserved: false });
+            if (status === 'accepted') {
+                if (!isSeller && !isAdmin) {
+                    return res.status(401).json({ success: false, message: 'Only the seller can accept the purchase request' });
+                }
+                order.status = 'accepted';
+            } else if (status === 'cancelled') {
+                if (isSeller && !isAdmin && (order.paymentStatus === 'paid' || order.status === 'confirmed' || order.status === 'completed')) {
+                    return res.status(400).json({ success: false, message: 'You cannot cancel the order after payment is completed' });
+                }
+                order.status = 'cancelled';
+                // Cancel order, free the product reservation
+                await Product.findByIdAndUpdate(order.productId, { isReserved: false, isSold: false });
+            } else if (status === 'completed') {
+                if (isSeller || isAdmin) {
+                    order.sellerCompleted = true;
+                }
+                if (isBuyer || isAdmin) {
+                    order.buyerCompleted = true;
+                }
+
+                // Only complete the order when both have confirmed
+                if (order.sellerCompleted && order.buyerCompleted) {
+                    order.status = 'completed';
+                    await Product.findByIdAndUpdate(order.productId, { isSold: true, isReserved: false });
+                }
+            } else if (status === 'confirmed') {
+                order.status = 'confirmed';
             }
-        } else if (status === 'confirmed') {
-            order.status = 'confirmed';
+        }
+
+        // Allow amount updates by the seller when accepting/pending
+        if (amount !== undefined) {
+            if (!isSeller && !isAdmin) {
+                return res.status(401).json({ success: false, message: 'Only the seller can update the price' });
+            }
+            order.amount = Number(amount);
         }
 
         await order.save();

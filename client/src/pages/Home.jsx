@@ -4,18 +4,25 @@ import axios from 'axios';
 import {
   ArrowRight, Shield, Bot, Sparkles, TrendingUp, Search,
   Leaf, BadgePercent, HeartHandshake, Laptop, Package, Car,
-  BookOpen, Tag
+  BookOpen, Tag, ShoppingBag
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import ProductCard from '../components/ProductCard';
+import { useAuth } from '../context/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const Home = () => {
+  const { user } = useAuth();
   const [latestProducts, setLatestProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
+
+  const [aiPicks, setAiPicks] = useState([]);
+  const [historyProducts, setHistoryProducts] = useState([]);
+  const [aiLoading, setAiLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -30,6 +37,40 @@ const Home = () => {
     };
     fetchProducts();
   }, []);
+
+  useEffect(() => {
+    const fetchAiPicks = async () => {
+      try {
+        setAiLoading(true);
+        const res = await axios.get(`${API_URL}/products/recommendations/ai-picks`);
+        setAiPicks(res.data.data || []);
+      } catch (err) {
+        console.error('Failed to load AI Picks', err);
+      } finally {
+        setAiLoading(false);
+      }
+    };
+    fetchAiPicks();
+  }, [user]);
+
+  useEffect(() => {
+    const fetchHistoryRecs = async () => {
+      if (!user) {
+        setHistoryProducts([]);
+        return;
+      }
+      try {
+        setHistoryLoading(true);
+        const res = await axios.get(`${API_URL}/products/recommendations/previous-purchases`);
+        setHistoryProducts(res.data.data || []);
+      } catch (err) {
+        console.error('Failed to load history recommendations', err);
+      } finally {
+        setHistoryLoading(false);
+      }
+    };
+    fetchHistoryRecs();
+  }, [user]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -325,6 +366,86 @@ const Home = () => {
           ))}
         </div>
       </section>
+
+      {/* Based on Your Purchase History */}
+      {historyProducts.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4">
+          <div className="mb-10">
+            <h2 className="text-3xl font-extrabold text-slate-900 flex items-center gap-2">
+              <ShoppingBag className="text-violet-600" />
+              Similar to Your Previous Purchases
+            </h2>
+            <p className="text-slate-500 mt-1">Products recommended based on your buying history</p>
+          </div>
+          {historyLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-pulse">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="h-72 bg-slate-100 rounded-3xl"></div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {historyProducts.map(product => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* AI Picks for You */}
+      {(aiPicks.length > 0 || aiLoading) && (
+        <section className="max-w-7xl mx-auto px-4">
+          <div className="mb-10">
+            <h2 className="text-3xl font-extrabold text-slate-900 flex items-center gap-2">
+              <Sparkles className="text-violet-600 animate-pulse" />
+              AI Top Picks For You
+            </h2>
+            <p className="text-slate-500 mt-1 flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 text-violet-500" /> Handpicked value finds powered by Gemini AI, custom-selected for your profile
+            </p>
+          </div>
+          {aiLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 animate-pulse">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="h-80 sm:h-96 bg-slate-100 rounded-3xl"></div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+              {aiPicks.map(product => (
+                <Link key={product._id} to={`/product/${product._id}`} className="block bg-white rounded-3xl border border-violet-100 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all overflow-hidden flex flex-col h-full relative group">
+                  <div className="h-48 sm:h-52 lg:h-48 xl:h-56 w-full relative overflow-hidden bg-slate-100">
+                    <img src={product.images[0]} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <div className="absolute top-3 left-3 bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      AI RECOMMENDS
+                    </div>
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div className="space-y-2 mb-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] bg-slate-100 text-slate-500 font-bold uppercase tracking-wider px-2 py-0.5 rounded">
+                          {product.category}
+                        </span>
+                        <span className="text-[10px] bg-violet-50 text-violet-600 font-bold px-2 py-0.5 rounded border border-violet-100">
+                          {product.condition}
+                        </span>
+                      </div>
+                      <h3 className="font-extrabold text-slate-800 line-clamp-1 group-hover:text-violet-600 transition-colors">
+                        {product.title}
+                      </h3>
+                    </div>
+                    <div className="text-lg font-black text-violet-600">
+                      ₹{product.price.toLocaleString()}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Latest Products */}
       <section className="max-w-7xl mx-auto px-4">

@@ -20,13 +20,17 @@ const orderSchema = new mongoose.Schema({
         type: Number,
         required: true
     },
+    address: {
+        type: String,
+        required: true
+    },
     currency: {
         type: String,
         default: 'INR'
     },
     status: {
         type: String,
-        enum: ['pending', 'confirmed', 'cancelled', 'completed'],
+        enum: ['pending', 'accepted', 'confirmed', 'cancelled', 'completed'],
         default: 'pending'
     },
     paymentStatus: {

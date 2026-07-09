@@ -2,14 +2,15 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Package, Clock, CheckCircle, XCircle, Truck, ShoppingBag } from 'lucide-react';
+import { Package, Clock, CheckCircle, XCircle, Truck, ShoppingBag, X, MapPin } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const statusConfig = {
-  pending: { label: 'Pending', color: 'bg-yellow-100 text-yellow-700', icon: Clock },
-  confirmed: { label: 'Confirmed', color: 'bg-blue-100 text-blue-700', icon: CheckCircle },
+  pending: { label: 'Awaiting Acceptance', color: 'bg-yellow-100 text-yellow-700', icon: Clock },
+  accepted: { label: 'Request Accepted', color: 'bg-indigo-100 text-indigo-700', icon: CheckCircle },
+  confirmed: { label: 'Confirmed (Paid)', color: 'bg-blue-100 text-blue-700', icon: CheckCircle },
   completed: { label: 'Completed', color: 'bg-green-100 text-green-700', icon: Truck },
   cancelled: { label: 'Cancelled', color: 'bg-red-100 text-red-700', icon: XCircle }
 };
@@ -26,6 +27,9 @@ const Orders = () => {
   const [tab, setTab] = useState('buying'); // 'buying' | 'selling'
   const [sellerOrders, setSellerOrders] = useState([]);
   const [updatingOrder, setUpdatingOrder] = useState(null);
+
+  const [acceptingOrder, setAcceptingOrder] = useState(null);
+  const [agreedPrice, setAgreedPrice] = useState('');
 
   useEffect(() => {
     fetchOrders();
@@ -47,17 +51,26 @@ const Orders = () => {
     }
   };
 
-  const updateStatus = async (orderId, status) => {
+  const updateStatus = async (orderId, status, extraData = {}) => {
     setUpdatingOrder(orderId);
     try {
-      await axios.put(`${API_URL}/orders/${orderId}/status`, { status });
-      toast.success(`Order marked as ${status}`);
+      await axios.put(`${API_URL}/orders/${orderId}/status`, { status, ...extraData });
+      toast.success(`Order updated successfully`);
       fetchOrders();
     } catch (err) {
-      toast.error('Failed to update order');
+      toast.error(err.response?.data?.message || 'Failed to update order');
     } finally {
       setUpdatingOrder(null);
     }
+  };
+
+  const handleAcceptSubmit = async (e) => {
+    e.preventDefault();
+    if (!agreedPrice || agreedPrice <= 0) {
+      return toast.error('Please enter a valid agreed price');
+    }
+    await updateStatus(acceptingOrder._id, 'accepted', { amount: Number(agreedPrice) });
+    setAcceptingOrder(null);
   };
 
   const displayOrders = tab === 'buying' ? orders : sellerOrders;
@@ -114,6 +127,17 @@ const Orders = () => {
               <p>Ordered: {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
             </div>
 
+            {/* Order shipping address */}
+            {order.address && (
+              <div className="mt-2 text-xs text-slate-500 bg-slate-50 p-2 rounded-xl border border-slate-100 max-w-md flex items-start gap-1">
+                <MapPin className="w-3.5 h-3.5 text-slate-400 mt-0.5 flex-shrink-0" />
+                <div>
+                  <span className="font-semibold text-slate-700">Delivery Address:</span>
+                  <p className="mt-0.5 text-slate-600 break-words">{order.address}</p>
+                </div>
+              </div>
+            )}
+
             {/* Verification Status Indicator */}
             {order.status === 'confirmed' && (
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100 w-fit">
@@ -134,48 +158,92 @@ const Orders = () => {
             <p className="text-xl font-black text-slate-900">₹{order.amount?.toLocaleString()}</p>
 
             {/* Seller Actions */}
-            {isSeller && order.status === 'confirmed' && (
+            {isSeller && (
               <div className="flex flex-col gap-1.5 mt-3">
-                {!order.sellerCompleted ? (
+                {order.status === 'pending' && (
                   <>
                     <button
-                      onClick={() => updateStatus(order._id, 'completed')}
+                      onClick={() => {
+                        setAcceptingOrder(order);
+                        setAgreedPrice(order.amount);
+                      }}
                       disabled={updatingOrder === order._id}
-                      className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 disabled:opacity-50 font-bold transition-all"
+                      className="text-xs bg-violet-600 text-white px-3 py-1.5 rounded-lg hover:bg-violet-700 disabled:opacity-50 font-bold transition-all"
                     >
-                      Mark Complete
+                      Verify & Accept
                     </button>
                     <button
                       onClick={() => updateStatus(order._id, 'cancelled')}
                       disabled={updatingOrder === order._id}
                       className="text-xs bg-red-100 text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-200 disabled:opacity-50 font-bold transition-all"
                     >
-                      Cancel Order
+                      Reject Request
                     </button>
                   </>
-                ) : (
-                  <span className="text-xs font-bold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-lg border border-yellow-200 block text-center">
-                    Awaiting Buyer Confirm
+                )}
+
+                {order.status === 'accepted' && (
+                  <span className="text-xs font-bold text-slate-500 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200 block text-center">
+                    Awaiting Buyer Payment
                   </span>
+                )}
+
+                {order.status === 'confirmed' && (
+                  <>
+                    {!order.sellerCompleted ? (
+                      <>
+                        <button
+                          onClick={() => updateStatus(order._id, 'completed')}
+                          disabled={updatingOrder === order._id}
+                          className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 disabled:opacity-50 font-bold transition-all"
+                        >
+                          Mark Complete
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-xs font-bold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-lg border border-yellow-200 block text-center">
+                        Awaiting Buyer Confirm
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
             )}
 
             {/* Buyer Actions */}
-            {!isSeller && order.status === 'confirmed' && (
+            {!isSeller && (
               <div className="flex flex-col gap-1.5 mt-3">
-                {!order.buyerCompleted ? (
-                  <button
-                    onClick={() => updateStatus(order._id, 'completed')}
-                    disabled={updatingOrder === order._id}
-                    className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 disabled:opacity-50 font-bold transition-all"
-                  >
-                    Confirm Receipt
-                  </button>
-                ) : (
+                {order.status === 'pending' && (
                   <span className="text-xs font-bold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-lg border border-yellow-200 block text-center">
-                    Awaiting Seller Confirm
+                    Awaiting Seller Acceptance
                   </span>
+                )}
+
+                {order.status === 'accepted' && (
+                  <Link
+                    to={`/mock-payment/${order._id}`}
+                    className="text-xs bg-gradient-to-r from-violet-600 to-purple-600 text-white px-3 py-2 rounded-lg hover:from-violet-700 hover:to-purple-700 font-bold transition-all block text-center shadow-md shadow-violet-100"
+                  >
+                    Pay Now
+                  </Link>
+                )}
+
+                {order.status === 'confirmed' && (
+                  <>
+                    {!order.buyerCompleted ? (
+                      <button
+                        onClick={() => updateStatus(order._id, 'completed')}
+                        disabled={updatingOrder === order._id}
+                        className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 disabled:opacity-50 font-bold transition-all"
+                      >
+                        Confirm Receipt
+                      </button>
+                    ) : (
+                      <span className="text-xs font-bold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-lg border border-yellow-200 block text-center">
+                        Awaiting Seller Confirm
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -243,6 +311,65 @@ const Orders = () => {
           {displayOrders.map(order => (
             <OrderCard key={order._id} order={order} isSeller={tab === 'selling'} />
           ))}
+        </div>
+      )}
+
+      {/* Verify & Accept Modal */}
+      {acceptingOrder && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full border border-slate-100 shadow-2xl relative text-left">
+            <button
+              onClick={() => setAcceptingOrder(null)}
+              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-all"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-xl font-bold text-slate-900 mb-2">Accept Purchase Request</h3>
+            <p className="text-slate-500 text-sm mb-6">
+              Verify the buyer's shipping address and finalize the agreed price. Once accepted, the buyer will be prompted to make the payment.
+            </p>
+
+            <div className="bg-slate-50 p-4 rounded-2xl mb-4 text-sm text-slate-600 border border-slate-100 space-y-2">
+              <p><span className="font-bold text-slate-700">Product:</span> {acceptingOrder.productId?.title}</p>
+              <p><span className="font-bold text-slate-700">Buyer:</span> {acceptingOrder.buyerId?.name}</p>
+              <p className="break-words"><span className="font-bold text-slate-700">Delivery Address:</span> {acceptingOrder.address}</p>
+              <p><span className="font-bold text-slate-700">Proposed Offer:</span> ₹{acceptingOrder.amount?.toLocaleString()}</p>
+            </div>
+
+            <form onSubmit={handleAcceptSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                  Final Agreed Price (₹)
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  value={agreedPrice}
+                  onChange={(e) => setAgreedPrice(e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500 transition-all outline-none font-bold text-slate-900"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAcceptingOrder(null)}
+                  className="flex-1 py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingOrder !== null}
+                  className="flex-1 py-3 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold rounded-xl hover:from-violet-700 hover:to-purple-700 transition-all shadow-xl shadow-violet-200 flex items-center justify-center gap-2"
+                >
+                  Confirm & Accept
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

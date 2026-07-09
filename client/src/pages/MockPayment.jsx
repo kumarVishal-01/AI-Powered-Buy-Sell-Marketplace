@@ -32,10 +32,12 @@ const MockPayment = () => {
   const [savingAddress, setSavingAddress] = useState(false);
 
   useEffect(() => {
-    if (user) {
+    if (order) {
+      setAddressInput(order.address || user?.address || '');
+    } else if (user) {
       setAddressInput(user.address || '');
     }
-  }, [user]);
+  }, [order, user]);
 
   const handleSaveAddress = async () => {
     setSavingAddress(true);
@@ -43,6 +45,13 @@ const MockPayment = () => {
       const data = new FormData();
       data.append('address', addressInput.trim());
       await updateProfile(data);
+
+      await axios.put(`${API_URL}/orders/${orderId}/status`, {
+        status: order.status,
+        address: addressInput.trim()
+      });
+
+      setOrder(prev => ({ ...prev, address: addressInput.trim() }));
       toast.success('Delivery address updated!');
       setIsEditingAddress(false);
     } catch (err) {

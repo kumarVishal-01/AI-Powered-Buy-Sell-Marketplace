@@ -291,11 +291,77 @@ Return ONLY valid JSON, no markdown, no extra text.`;
     }
 }
 
+/**
+ * FEATURE: Recommend top 5 AI Picks based on user profile/context and available products
+ * @param {Array} products - List of available products
+ * @param {object} userContext - Context about the logged-in user (e.g. past purchases, name, interests)
+ * @returns {Array} List of recommendations [{ id: "...", whySuitable: "..." }]
+ */
+async function generateAIPicks(products, userContext = null) {
+    if (!products || products.length === 0) return [];
+
+    const productsListText = products.map(p => 
+        `ID: ${p._id}, Title: "${p.title}", Category: "${p.category}", Brand: "${p.brand || 'N/A'}", Price: ₹${p.price}, Condition: "${p.condition}", Description: "${p.description}"`
+    ).join('\n');
+
+    let contextText = 'The user is browsing the marketplace as a guest.';
+    if (userContext && userContext.name) {
+        contextText = `The user's name is ${userContext.name}.`;
+        if (userContext.purchasedCategories && userContext.purchasedCategories.length > 0) {
+            contextText += ` They have previously purchased items in these categories: ${userContext.purchasedCategories.join(', ')}.`;
+        }
+        if (userContext.purchasedBrands && userContext.purchasedBrands.length > 0) {
+            contextText += ` They have purchased brands like: ${userContext.purchasedBrands.join(', ')}.`;
+        }
+    }
+
+    const prompt = `
+You are a highly intelligent recommendation agent for an online Indian second-hand marketplace.
+User context:
+${contextText}
+
+Available products in the marketplace:
+${productsListText}
+
+Task:
+Select exactly the top 5 (or fewer if less than 5 are available) products that are the best picks for this user.
+- Prioritize products that match or complement the user's past purchase categories and brands (if any).
+- If the user has no history, pick the best value, highest quality, or most appealing products from the list.
+- For each selected product, generate a concise, engaging, and professional 1-sentence reasoning ("whySuitable") explaining why it is a great match or a great deal for them (e.g., "Excellent value for a flagship iPhone with minor scratches, matching your interest in premium electronics").
+
+Return ONLY a JSON array with exactly this format (no markdown, no extra text):
+[
+  {
+    "id": "<product_id>",
+    "whySuitable": "<explanation of suitability>"
+  }
+]
+`;
+
+    try {
+        const result = await model.generateContent(prompt);
+        const text = result.response.text();
+        const parsed = parseJSON(text);
+        if (Array.isArray(parsed)) {
+            return parsed;
+        }
+        throw new Error('Response is not an array');
+    } catch (err) {
+        console.error('AI generateAIPicks error:', err.message);
+        // Fallback: just pick the first 5 products and give a simple description
+        return products.slice(0, 5).map(p => ({
+            id: p._id.toString(),
+            whySuitable: `A fantastic choice in ${p.category} offering great value at just ₹${p.price.toLocaleString()}.`
+        }));
+    }
+}
+
 module.exports = {
     generateListing,
     recommendPrice,
     detectFraud,
     extractSearchFilters,
     extractAssistantFilters,
-    generateAssistantResponse
+    generateAssistantResponse,
+    generateAIPicks
 };

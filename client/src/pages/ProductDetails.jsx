@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
-import { MapPin, Calendar, Tag, Shield, MessageCircle, CreditCard, ChevronLeft, ChevronRight, Phone, Sparkles, AlertTriangle, Clock } from 'lucide-react';
+import { MapPin, Calendar, Tag, Shield, MessageCircle, CreditCard, ChevronLeft, ChevronRight, Phone, Sparkles, AlertTriangle, Clock, X } from 'lucide-react';
+import ProductCard from '../components/ProductCard';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -24,6 +25,41 @@ const ProductDetails = () => {
   const [currentImage, setCurrentImage] = useState(0);
   const [buyLoading, setBuyLoading] = useState(false);
 
+  const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
+  const [offerAmount, setOfferAmount] = useState(0);
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+
+  const [similarProducts, setSimilarProducts] = useState([]);
+  const [similarLoading, setSimilarLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchSimilarProducts = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/products/${id}/similar`);
+        setSimilarProducts(res.data.data);
+      } catch (err) {
+        console.error('Failed to load similar products', err);
+      } finally {
+        setSimilarLoading(false);
+      }
+    };
+    if (id) {
+      fetchSimilarProducts();
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (product) {
+      setOfferAmount(product.price);
+    }
+  }, [product]);
+
+  useEffect(() => {
+    if (user) {
+      setDeliveryAddress(user.address || '');
+    }
+  }, [user]);
+
   useEffect(() => {
     const fetchProduct = async () => {
       try {
@@ -37,6 +73,10 @@ const ProductDetails = () => {
       }
     };
     fetchProduct();
+  }, [id]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
   }, [id]);
 
   const handleContactSeller = async () => {
@@ -58,18 +98,34 @@ const ProductDetails = () => {
     }
   };
 
-  const handleBuyNow = async () => {
+  const handleBuyNowClick = () => {
     if (!user) {
       toast.error('Please login to make a purchase');
       return navigate('/login');
     }
+    setIsRequestModalOpen(true);
+  };
+
+  const handleBuyNow = async (e) => {
+    e.preventDefault();
+    if (!deliveryAddress.trim()) {
+      return toast.error('Delivery address is required');
+    }
+    if (!offerAmount || offerAmount <= 0) {
+      return toast.error('Please enter a valid offer amount');
+    }
     setBuyLoading(true);
     try {
-      const res = await axios.post(`${API_URL}/orders/create`, { productId: product._id });
-      toast.success('Order created! Proceeding to payment...');
-      navigate(`/mock-payment/${res.data.data.orderId}`);
+      const res = await axios.post(`${API_URL}/orders/create`, {
+        productId: product._id,
+        amount: offerAmount,
+        address: deliveryAddress.trim()
+      });
+      toast.success('Purchase request sent to seller! 🎉');
+      setIsRequestModalOpen(false);
+      navigate('/orders');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Error creating order');
+      toast.error(err.response?.data?.message || 'Error creating purchase request');
     } finally {
       setBuyLoading(false);
     }
@@ -259,8 +315,8 @@ const ProductDetails = () => {
               <span>Message</span>
             </button>
 
-            <button
-              onClick={handleBuyNow}
+             <button
+              onClick={handleBuyNowClick}
               disabled={product.isSold || product.isReserved || buyLoading}
               className="flex-1 px-8 py-4 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold rounded-xl hover:from-violet-700 hover:to-purple-700 transition-all flex items-center justify-center space-x-2 shadow-xl shadow-violet-200 disabled:opacity-50 disabled:bg-slate-400 disabled:shadow-none"
             >
@@ -277,7 +333,103 @@ const ProductDetails = () => {
             </button>
           </div>
         </div>
+
+      {/* Similar Listings Section */}
+      <div className="mt-20 border-t border-slate-100 pt-16">
+        <h2 className="text-2xl font-black text-slate-900 mb-2">Similar Listings You Might Like</h2>
+        <p className="text-slate-500 text-sm mb-8">Handpicked recommendations based on category, brand, and condition.</p>
+        
+        {similarLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-pulse">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-72 bg-slate-100 rounded-3xl"></div>
+            ))}
+          </div>
+        ) : similarProducts.length === 0 ? (
+          <p className="text-slate-400 text-sm italic">No similar listings found at this time.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {similarProducts.map(prod => (
+              <ProductCard key={prod._id} product={prod} />
+            ))}
+          </div>
+        )}
       </div>
+    </div>
+
+      {/* Request Purchase Modal */}
+      {isRequestModalOpen && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full border border-slate-100 shadow-2xl relative">
+            <button
+              onClick={() => setIsRequestModalOpen(false)}
+              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-all"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-xl font-bold text-slate-900 mb-2">Send Purchase Request</h3>
+            <p className="text-slate-500 text-sm mb-6">
+              Enter your shipping address and propose a price. The seller must verify and accept your request before you can pay.
+            </p>
+
+            <form onSubmit={handleBuyNow} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                  Agreed / Propose Price (₹)
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  value={offerAmount}
+                  onChange={(e) => setOfferAmount(Number(e.target.value))}
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500 transition-all outline-none font-bold text-slate-900"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">Listed Price: ₹{product.price.toLocaleString()}</p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                  Delivery Address
+                </label>
+                <textarea
+                  required
+                  rows="3"
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder="Enter your complete delivery address"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500 transition-all outline-none text-slate-900 text-sm"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsRequestModalOpen(false)}
+                  className="flex-1 py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={buyLoading}
+                  className="flex-1 py-3 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold rounded-xl hover:from-violet-700 hover:to-purple-700 transition-all shadow-xl shadow-violet-200 flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {buyLoading ? (
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <>
+                      <CreditCard className="w-4 h-4" />
+                      <span>Send Request</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
